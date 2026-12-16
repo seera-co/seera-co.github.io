@@ -3,6 +3,8 @@
 Dashboard web interaktif untuk **Final Project Manajemen Basis Data 2026 — Kelompok 7 (3B)**.
 Dashboard ini menampilkan hasil **10 query bisnis** dari database PostgreSQL Seera.co (brand fashion muslim) beserta hasil **optimasi query dengan indexing** (EXPLAIN ANALYZE sebelum vs sesudah index).
 
+**Demo:** https://seera-co.github.io
+
 ## Fitur
 
 | Halaman | Isi | Interaksi |
