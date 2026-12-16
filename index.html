@@ -1,0 +1,865 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seera.co · Dashboard Analitik & Optimasi Database</title>
+<meta name="description" content="Dashboard interaktif hasil 10 query bisnis dan optimasi indexing PostgreSQL untuk Seera.co — Final Project MBD Kelompok 7.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='18' fill='%23d6457f'/><text x='32' y='44' font-size='36' text-anchor='middle' fill='white' font-family='Arial' font-weight='700'>S</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#faf5f7;--bg2:#f3e9ee;--surface:#ffffff;--surface2:#fbf1f5;--ink:#2b1823;--ink2:#7a6470;--line:#efdfe6;
+  --brand:#d6457f;--brand-2:#f28db4;--brand-soft:#fde4ee;--accent:#7c5cff;
+  --c1:#d6457f;--c2:#7c5cff;--c3:#14b8a6;--c4:#f59e0b;--c5:#3b82f6;--c6:#ef6f4f;--c7:#64748b;
+  --good:#0f9d6b;--bad:#d63c3c;--warn:#d98a00;
+  --shadow:0 1px 2px rgba(80,20,45,.05),0 8px 24px -12px rgba(80,20,45,.18);
+  --radius:18px;--side:244px;
+  color-scheme:light;
+}
+:root[data-theme=dark]{
+  --bg:#140c11;--bg2:#1c1218;--surface:#1f141b;--surface2:#291b24;--ink:#f7eaf0;--ink2:#b49fab;--line:#36242f;
+  --brand:#f0659e;--brand-2:#f7a1c3;--brand-soft:#4a1d33;--accent:#9d86ff;
+  --c1:#f0659e;--c2:#9d86ff;--c3:#2dd4bf;--c4:#fbbf24;--c5:#60a5fa;--c6:#fb8a6e;--c7:#94a3b8;
+  --good:#34d399;--bad:#f87171;--warn:#fbbf24;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px -12px rgba(0,0,0,.6);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;transition:background .3s,color .3s}
+button{font:inherit;cursor:pointer;color:inherit}
+[hidden]{display:none!important}
+.muted{color:var(--ink2)}
+kbd{font:11px "JetBrains Mono",monospace;border:1px solid var(--line);border-radius:5px;padding:0 5px;color:var(--ink2);margin-left:auto}
+
+/* ---------- layout ---------- */
+.app{display:flex;min-height:100vh}
+.side{position:fixed;inset:0 auto 0 0;width:var(--side);background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:22px 14px;z-index:20;transition:transform .3s}
+.brand{display:flex;align-items:center;gap:12px;padding:0 8px 22px}
+.brand b{display:block;font-size:17px;letter-spacing:-.01em}.brand small{color:var(--ink2);font-size:12px}
+.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,var(--brand),var(--accent));color:#fff;display:grid;place-items:center;font-weight:800;font-size:20px;box-shadow:0 8px 18px -8px var(--brand)}
+.nav{display:flex;flex-direction:column;gap:3px}
+.nav a{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:12px;color:var(--ink2);text-decoration:none;font-weight:600;transition:background .15s,color .15s}
+.nav a:hover{background:var(--surface2);color:var(--ink)}
+.nav a.on{background:var(--brand-soft);color:var(--brand)}
+.nav a.on kbd{border-color:var(--brand);color:var(--brand)}
+.ic{width:22px;text-align:center;font-size:15px}
+.side-foot{margin-top:auto;padding:12px 8px 0;color:var(--ink2);font-size:12px}
+.dbchip{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:10px;color:var(--ink);font-weight:600}
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 0 0 var(--good);animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.main{flex:1;margin-left:var(--side);padding:0 28px 30px;min-width:0}
+.top{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;padding:18px 0 14px;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(10px)}
+.top h1{font-size:24px;margin:0;letter-spacing:-.02em}.top p{margin:0;font-size:13px}
+.title{flex:1;min-width:0}
+.top-actions{display:flex;gap:10px;align-items:center}
+.icon-btn{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;font-size:16px;transition:border-color .15s,transform .15s}
+.icon-btn:hover{border-color:var(--brand);transform:translateY(-1px)}
+.menu{display:none}
+
+/* ---------- segmented ---------- */
+.seg{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px}
+.seg button{border:0;background:none;padding:6px 13px;border-radius:9px;color:var(--ink2);font-weight:600;font-size:13px;transition:all .15s}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--brand);color:#fff;box-shadow:0 4px 10px -4px var(--brand)}
+.seg.sm button{padding:4px 10px;font-size:12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.chk{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--ink2);cursor:pointer}
+.chk input{accent-color:var(--brand)}
+.range{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--ink2)}
+.range b{color:var(--ink);min-width:18px}
+.range input{accent-color:var(--brand);width:110px}
+.search{border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:10px;padding:6px 11px;font:inherit;font-size:13px;width:190px;outline:none}
+.search:focus{border-color:var(--brand)}
+
+/* ---------- pages ---------- */
+.page{animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+.c12{grid-column:span 12}.c8{grid-column:span 8}.c7{grid-column:span 7}.c6{grid-column:span 6}.c5{grid-column:span 5}.c4{grid-column:span 4}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow);min-width:0;transition:box-shadow .2s,transform .2s}
+.card:hover{box-shadow:0 1px 2px rgba(80,20,45,.05),0 16px 36px -14px rgba(80,20,45,.28)}
+.card.full{position:fixed;inset:20px;z-index:60;overflow:auto;display:flex;flex-direction:column}
+.card.full .chart{flex:1;height:auto!important;min-height:60vh}
+.card-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.card-h h3{margin:0;font-size:15px;letter-spacing:-.01em}
+.card-h p{margin:2px 0 0;font-size:12px}
+.tag{display:inline-block;background:var(--brand-soft);color:var(--brand);font-size:10.5px;font-weight:800;border-radius:6px;padding:1px 7px;margin-right:7px;vertical-align:1px}
+.tools{display:flex;gap:4px}
+.tools button{border:1px solid var(--line);background:var(--surface2);border-radius:8px;width:30px;height:28px;font-size:13px;color:var(--ink2);transition:all .15s}
+.tools button:hover{color:var(--brand);border-color:var(--brand)}
+.chart{position:relative;width:100%}
+.h240{height:240px}.h260{height:260px}.h280{height:280px}.h300{height:300px}.h320{height:320px}.h340{height:340px}.h400{height:400px}
+
+/* ---------- KPI ---------- */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:16px}
+.kpis.k3{grid-template-columns:repeat(3,1fr)}
+.kpi{position:relative;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px 14px;box-shadow:var(--shadow)}
+.kpi:after{content:"";position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:var(--kc,var(--brand));opacity:.08}
+.kpi .l{display:flex;align-items:center;gap:8px;color:var(--ink2);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.kpi .l i{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-style:normal;background:color-mix(in srgb,var(--kc,var(--brand)) 15%,transparent);color:var(--kc,var(--brand));font-size:13px}
+.kpi .v{font-size:28px;font-weight:800;letter-spacing:-.03em;margin:8px 0 2px;font-variant-numeric:tabular-nums}
+.kpi .n{font-size:12px;color:var(--ink2)}
+.kpi svg{position:absolute;right:18px;top:44px;width:96px;height:34px;opacity:.9}
+.delta{display:inline-block;font-weight:700;font-size:11px;border-radius:999px;padding:1px 8px;margin-right:4px}
+.delta.up{background:color-mix(in srgb,var(--good) 15%,transparent);color:var(--good)}
+.delta.down{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
+.delta.flat{background:var(--surface2);color:var(--ink2)}
+
+/* ---------- lists ---------- */
+.insights{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.insights li{display:flex;gap:11px;padding:11px 12px;border-radius:12px;background:var(--surface2);font-size:13px;line-height:1.45}
+.insights li i{font-style:normal;flex:none;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:var(--surface);font-size:14px}
+.insights b{color:var(--ink)}
+.rank{list-style:none;margin:0;padding:0;counter-reset:r}
+.rank li{counter-increment:r;display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px dashed var(--line)}
+.rank li:last-child{border:0}
+.rank li:before{content:counter(r);width:24px;height:24px;border-radius:8px;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand);font-weight:800;font-size:12px}
+.rank .nm{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank .sb{font-size:11px;color:var(--ink2)}
+.rank .bar{height:5px;border-radius:3px;background:linear-gradient(90deg,var(--brand),var(--accent));margin-top:4px}
+.rank .vl{font-weight:700;font-size:13px;font-variant-numeric:tabular-nums}
+
+/* ---------- table ---------- */
+.tbl-wrap{overflow:auto;max-height:460px;border-radius:12px}
+.tbl-wrap.free{max-height:none}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{position:sticky;top:0;background:var(--surface);text-align:left;color:var(--ink2);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl.sortable th{cursor:pointer;user-select:none}
+.tbl.sortable th:hover{color:var(--brand)}
+.tbl th.asc:after{content:" ▲"}.tbl th.desc:after{content:" ▼"}
+.tbl td{padding:9px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.tbl tr{transition:background .12s}.tbl tbody tr:hover{background:var(--surface2)}
+.tbl .r{text-align:right}
+.mbar{display:inline-block;height:6px;border-radius:3px;background:var(--brand);vertical-align:middle;margin-left:8px;opacity:.8}
+.code{font:12px "JetBrains Mono",monospace;color:var(--ink2)}
+mark{background:color-mix(in srgb,var(--c4) 40%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+
+/* ---------- heatmap / treemap ---------- */
+.heat{display:grid;grid-template-columns:44px repeat(12,1fr);gap:4px;font-size:11px}
+.heat .hl{color:var(--ink2);display:flex;align-items:center;justify-content:center;font-weight:600}
+.heat .hc{aspect-ratio:1/1.05;border-radius:7px;position:relative;cursor:default;transition:transform .12s}
+.heat .hc:hover{transform:scale(1.12);z-index:2;outline:2px solid var(--ink)}
+.heat .hc.empty{background:repeating-linear-gradient(45deg,var(--surface2),var(--surface2) 4px,transparent 4px,transparent 8px)}
+.heat-legend{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:11px;color:var(--ink2)}
+.heat-legend span{flex:1;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--brand-soft),var(--brand))}
+.treemap{position:relative;height:400px;border-radius:12px;overflow:hidden}
+.treemap div{position:absolute;padding:8px;color:#fff;font-size:12px;font-weight:700;overflow:hidden;border:2px solid var(--surface);border-radius:10px;transition:filter .15s;cursor:default}
+.treemap div:hover{filter:brightness(1.12)}
+.treemap div small{display:block;font-weight:500;opacity:.85}
+
+/* ---------- podium ---------- */
+.podium{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:14px;align-items:end;margin:4px 0 16px}
+.pd{text-align:center;border-radius:16px;padding:16px 12px;background:var(--surface2);border:1px solid var(--line);position:relative}
+.pd.g1{background:linear-gradient(160deg,color-mix(in srgb,var(--c4) 22%,var(--surface)),var(--surface));padding-top:26px;border-color:color-mix(in srgb,var(--c4) 45%,transparent)}
+.pd .av{width:52px;height:52px;margin:0 auto 8px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;font-size:18px;background:linear-gradient(135deg,var(--brand),var(--accent))}
+.pd .medal{position:absolute;top:10px;right:12px;font-size:20px}
+.pd b{display:block}.pd small{color:var(--ink2)}
+.pd .amt{font-size:18px;font-weight:800;margin-top:4px;letter-spacing:-.02em}
+
+/* ---------- status / payment ---------- */
+.statusbar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin-top:14px}
+.statusbar div{transition:flex .4s}
+.paylist{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
+.paylist div{background:var(--surface2);border-radius:10px;padding:8px 11px;font-size:12px;border-left:4px solid var(--pc)}
+.paylist b{display:block;font-size:14px}
+.catinfo{margin-top:10px;font-size:13px;background:var(--surface2);border-radius:12px;padding:10px 12px;min-height:44px}
+
+/* ---------- optimasi ---------- */
+.qcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.qc{text-align:left;border:1px solid var(--line);background:var(--surface2);border-radius:14px;padding:14px;transition:all .18s;display:flex;flex-direction:column;gap:8px}
+.qc:hover{border-color:var(--brand);transform:translateY(-2px);box-shadow:var(--shadow)}
+.qc .qh{display:flex;justify-content:space-between;align-items:center}
+.qc .qt{font-size:13px;font-weight:600;line-height:1.35;min-height:36px}
+.qc .bars{display:flex;flex-direction:column;gap:4px}
+.qc .br{display:grid;grid-template-columns:34px 1fr 52px;gap:6px;align-items:center;font-size:11px;color:var(--ink2)}
+.qc .br span{height:6px;border-radius:3px}
+.qc .br em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.pill{white-space:nowrap;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;display:inline-block}
+.pill.up{background:color-mix(in srgb,var(--good) 15%,transparent);color:var(--good)}
+.pill.down{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
+.pill.flat{background:var(--surface);color:var(--ink2);border:1px solid var(--line)}
+.note{background:linear-gradient(135deg,var(--brand-soft),var(--surface));border-left:5px solid var(--brand);line-height:1.6}
+
+/* ---------- modal ---------- */
+.modal{position:fixed;inset:0;z-index:80;background:rgba(20,8,14,.55);backdrop-filter:blur(4px);display:grid;place-items:center;padding:20px;animation:fade .2s}
+.modal-box{position:relative;background:var(--surface);border-radius:20px;width:min(980px,100%);max-height:90vh;overflow:auto;padding:24px 26px;box-shadow:0 30px 80px -20px rgba(0,0,0,.5)}
+.close{position:absolute;right:16px;top:16px}
+.modal h2{margin:0 40px 4px 0;font-size:20px;letter-spacing:-.02em}
+.mstats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+.mstat{border:2px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;background:var(--surface2);text-align:left;transition:all .15s}
+.mstat:hover{border-color:var(--brand-2)}
+.mstat[aria-pressed=true]{border-color:var(--brand);background:var(--brand-soft)}
+.mstat small{color:var(--ink2);font-weight:600}.mstat b{display:block;font-size:22px;letter-spacing:-.02em}
+.mstat .best{float:right;font-size:10px;background:var(--good);color:#fff;border-radius:6px;padding:1px 6px;font-weight:700}
+.mtabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.mtabs button{border:0;background:none;padding:9px 14px;font-weight:600;color:var(--ink2);border-bottom:2px solid transparent;margin-bottom:-1px}
+.mtabs button[aria-pressed=true]{color:var(--brand);border-color:var(--brand)}
+.codebox{position:relative}
+.codebox pre{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;overflow:auto;font:12px/1.6 "JetBrains Mono",ui-monospace,Consolas,monospace;max-height:420px;margin:0;white-space:pre}
+.codebox .copy{position:absolute;right:10px;top:10px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:4px 10px;font-size:12px;font-weight:600}
+.copy:hover{border-color:var(--brand);color:var(--brand)}
+.kw{color:var(--accent);font-weight:600}.fn{color:var(--c3)}.num{color:var(--c4)}
+.hl-idx{background:color-mix(in srgb,var(--good) 22%,transparent);border-radius:3px}
+.hl-seq{background:color-mix(in srgb,var(--c6) 22%,transparent);border-radius:3px}
+.hl-time{background:color-mix(in srgb,var(--c4) 28%,transparent);border-radius:3px;font-weight:600}
+
+/* ---------- misc ---------- */
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,30px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-weight:600;font-size:13px;opacity:0;pointer-events:none;transition:all .25s;z-index:99}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.foot{text-align:center;color:var(--ink2);font-size:12px;margin-top:26px}
+.backdrop{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:15}
+
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(2,1fr)}.c8,.c7,.c6,.c5,.c4{grid-column:span 12}}
+@media (max-width:820px){
+  .side{transform:translateX(-100%)}.side.open{transform:none}
+  .main{margin-left:0;padding:0 14px 24px}.menu{display:grid}
+  .top{flex-wrap:wrap}.top-actions{width:100%;justify-content:space-between}
+  .kpis,.kpis.k3{grid-template-columns:1fr}.mstats{grid-template-columns:1fr}.podium{grid-template-columns:1fr}
+  .search{width:100%}
+}
+@media print{.side,.top-actions,.tools{display:none}.main{margin:0}.page[hidden]{display:block!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ===== Sidebar ===== -->
+  <aside class="side" id="side">
+    <div class="brand">
+      <div class="logo">S</div>
+      <div><b>Seera.co</b><small>Analytics Dashboard</small></div>
+    </div>
+    <nav class="nav" id="nav">
+      <a href="#ringkasan" data-page="ringkasan"><span class="ic">◎</span>Ringkasan<kbd>1</kbd></a>
+      <a href="#penjualan" data-page="penjualan"><span class="ic">↗</span>Tren Penjualan<kbd>2</kbd></a>
+      <a href="#produk" data-page="produk"><span class="ic">▦</span>Produk & Kategori<kbd>3</kbd></a>
+      <a href="#pelanggan" data-page="pelanggan"><span class="ic">♛</span>Pelanggan & Wilayah<kbd>4</kbd></a>
+      <a href="#operasional" data-page="operasional"><span class="ic">⛟</span>Operasional<kbd>5</kbd></a>
+      <a href="#optimasi" data-page="optimasi"><span class="ic">⚡</span>Optimasi Query<kbd>6</kbd></a>
+    </nav>
+    <div class="side-foot">
+      <div class="dbchip"><span class="pulse"></span>PostgreSQL 16 · 50.000 pesanan</div>
+      <small>Final Project MBD 2026<br>Kelompok 7 · 3B</small>
+    </div>
+  </aside>
+
+  <!-- ===== Main ===== -->
+  <div class="main">
+    <header class="top">
+      <button class="icon-btn menu" id="menuBtn" aria-label="Menu">☰</button>
+      <div class="title">
+        <h1 id="pageTitle">Ringkasan</h1>
+        <p id="pageSub" class="muted"></p>
+      </div>
+      <div class="top-actions">
+        <div class="seg" id="yearSeg" role="group" aria-label="Filter tahun"></div>
+        <button class="icon-btn" id="themeBtn" aria-label="Ganti tema" title="Ganti tema (T)">◐</button>
+      </div>
+    </header>
+
+    <!-- ===== 1. Ringkasan ===== -->
+    <section class="page" id="p-ringkasan">
+      <div class="kpis" id="kpis"></div>
+      <div class="grid">
+        <div class="card c8">
+          <div class="card-h"><div><h3>Omzet bulanan</h3><p class="muted">Gerakkan kursor untuk detail per bulan</p></div><div class="tools" data-chart="ovTrend" data-csv="trend"></div></div>
+          <div class="chart h260"><canvas id="ovTrend"></canvas></div>
+        </div>
+        <div class="card c4">
+          <div class="card-h"><div><h3>Insight otomatis</h3><p class="muted">Dihitung langsung dari data</p></div></div>
+          <ul class="insights" id="insights"></ul>
+        </div>
+        <div class="card c4">
+          <div class="card-h"><div><h3>Omzet per platform</h3><p class="muted">Klik legenda untuk sembunyikan</p></div><div class="tools" data-chart="ovPlat" data-csv="platform"></div></div>
+          <div class="chart h240"><canvas id="ovPlat"></canvas></div>
+        </div>
+        <div class="card c4">
+          <div class="card-h"><div><h3>Status pesanan</h3><p class="muted">Porsi dari 50.000 pesanan</p></div><div class="tools" data-chart="ovStatus" data-csv="status"></div></div>
+          <div class="chart h240"><canvas id="ovStatus"></canvas></div>
+        </div>
+        <div class="card c4">
+          <div class="card-h"><div><h3>Produk terlaris</h3><p class="muted">Top 5 berdasarkan omzet</p></div></div>
+          <ol class="rank" id="ovTop"></ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 2. Penjualan ===== -->
+    <section class="page" id="p-penjualan" hidden>
+      <div class="kpis k3" id="salesKpi"></div>
+      <div class="grid">
+        <div class="card c12">
+          <div class="card-h">
+            <div><h3><span class="tag">Q1</span>Perkembangan omzet & pesanan bulanan</h3><p class="muted" id="trendNote"></p></div>
+            <div class="row">
+              <div class="seg sm" id="metricSeg"><button data-v="omzet" aria-pressed="true">Omzet</button><button data-v="pesanan">Pesanan</button><button data-v="aov">Rata-rata/pesanan</button></div>
+              <div class="seg sm" id="typeSeg"><button data-v="line" aria-pressed="true">Garis</button><button data-v="bar">Batang</button></div>
+              <label class="chk"><input type="checkbox" id="maChk" checked> Rata-rata bergerak 3 bln</label>
+              <div class="tools" data-chart="trend" data-csv="trend"></div>
+            </div>
+          </div>
+          <div class="chart h340"><canvas id="trend"></canvas></div>
+        </div>
+        <div class="card c7">
+          <div class="card-h"><div><h3>Perbandingan antar tahun</h3><p class="muted">Omzet bulan yang sama di tiap tahun</p></div><div class="tools" data-chart="yoy"></div></div>
+          <div class="chart h280"><canvas id="yoy"></canvas></div>
+        </div>
+        <div class="card c5">
+          <div class="card-h"><div><h3>Heatmap omzet</h3><p class="muted">Makin gelap = omzet makin tinggi</p></div></div>
+          <div id="heat" class="heat"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 3. Produk ===== -->
+    <section class="page" id="p-produk" hidden>
+      <div class="grid">
+        <div class="card c12">
+          <div class="card-h">
+            <div><h3><span class="tag">Q2</span><span class="tag">Q5</span>Product explorer</h3><p class="muted">Pilih metrik, jumlah produk, atau cari nama produk</p></div>
+            <div class="row">
+              <div class="seg sm" id="prodMetric"><button data-v="omzet" aria-pressed="true">Omzet</button><button data-v="laba">Laba kotor</button><button data-v="unit">Unit terjual</button></div>
+              <label class="range">Top <b id="topNv">10</b><input type="range" id="topN" min="5" max="60" value="10"></label>
+              <input class="search" id="prodSearch" type="search" placeholder="Cari produk… (mis. gamis)">
+              <div class="tools" data-chart="prodChart" data-csv="produk"></div>
+            </div>
+          </div>
+          <div class="chart" id="prodWrap"><canvas id="prodChart"></canvas></div>
+        </div>
+        <div class="card c7">
+          <div class="card-h"><div><h3>Peta produk: harga vs volume</h3><p class="muted">Ukuran gelembung = omzet · garis putus = rata-rata · klik legenda untuk filter kategori</p></div><div class="tools" data-chart="scatter"></div></div>
+          <div class="chart h320"><canvas id="scatter"></canvas></div>
+        </div>
+        <div class="card c5">
+          <div class="card-h"><div><h3><span class="tag">Q3</span>Unit terjual per kategori</h3><p class="muted">Klik irisan untuk melihat detail</p></div><div class="tools" data-chart="cat" data-csv="kategori"></div></div>
+          <div class="chart h260"><canvas id="cat"></canvas></div>
+          <div class="catinfo" id="catInfo"></div>
+        </div>
+        <div class="card c12">
+          <div class="card-h"><div><h3>Tabel produk</h3><p class="muted">Klik judul kolom untuk mengurutkan</p></div><div class="tools" data-csv="produk"></div></div>
+          <div class="tbl-wrap"><table class="tbl sortable" id="prodTable"></table></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 4. Pelanggan & Wilayah ===== -->
+    <section class="page" id="p-pelanggan" hidden>
+      <div class="grid">
+        <div class="card c12">
+          <div class="card-h"><div><h3><span class="tag">Q6</span>Top pelanggan — kandidat program loyalitas</h3><p class="muted">10 pelanggan dengan total pembelian terbesar</p></div><div class="tools" data-csv="pelanggan"></div></div>
+          <div class="podium" id="podium"></div>
+          <div class="tbl-wrap free"><table class="tbl" id="custTable"></table></div>
+        </div>
+        <div class="card c7">
+          <div class="card-h">
+            <div><h3><span class="tag">Q7</span>Kota dengan pesanan terbanyak</h3><p class="muted">Wilayah pasar potensial</p></div>
+            <div class="row"><div class="seg sm" id="citySeg"><button data-v="jumlah_pesanan" aria-pressed="true">Pesanan</button><button data-v="jumlah_pelanggan">Pelanggan</button><button data-v="ratio">Pesanan/pelanggan</button></div><div class="tools" data-chart="city" data-csv="kota"></div></div>
+          </div>
+          <div class="chart h400"><canvas id="city"></canvas></div>
+        </div>
+        <div class="card c5">
+          <div class="card-h"><div><h3>Pangsa pesanan per kota</h3><p class="muted">15 kota tercatat</p></div></div>
+          <div class="treemap" id="tree"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 5. Operasional ===== -->
+    <section class="page" id="p-operasional" hidden>
+      <div class="grid">
+        <div class="card c6">
+          <div class="card-h"><div><h3><span class="tag">Q8</span>Status pesanan</h3><p class="muted">Alur pesanan dari menunggu hingga selesai</p></div><div class="tools" data-chart="status" data-csv="status"></div></div>
+          <div class="chart h300"><canvas id="status"></canvas></div>
+          <div class="statusbar" id="statusBar"></div>
+        </div>
+        <div class="card c6">
+          <div class="card-h">
+            <div><h3><span class="tag">Q10</span>Status pembayaran</h3><p class="muted">Bandingkan jumlah transaksi vs nominal</p></div>
+            <div class="row"><div class="seg sm" id="paySeg"><button data-v="jumlah_pembayaran" aria-pressed="true">Jumlah</button><button data-v="total_nominal_pembayaran">Nominal</button></div><div class="tools" data-chart="pay" data-csv="bayar"></div></div>
+          </div>
+          <div class="chart h300"><canvas id="pay"></canvas></div>
+          <div class="paylist" id="payList"></div>
+        </div>
+        <div class="card c7">
+          <div class="card-h"><div><h3><span class="tag">Q9</span>Penggunaan ekspedisi</h3><p class="muted">Preferensi layanan pengiriman</p></div><div class="tools" data-chart="exp" data-csv="ekspedisi"></div></div>
+          <div class="chart h280"><canvas id="exp"></canvas></div>
+        </div>
+        <div class="card c5">
+          <div class="card-h"><div><h3><span class="tag">Q4</span>Platform penjualan</h3><p class="muted">Omzet & jumlah pesanan</p></div><div class="tools" data-chart="plat" data-csv="platform"></div></div>
+          <div class="chart h280"><canvas id="plat"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 6. Optimasi ===== -->
+    <section class="page" id="p-optimasi" hidden>
+      <div class="kpis" id="optKpi"></div>
+      <div class="grid">
+        <div class="card c12">
+          <div class="card-h">
+            <div><h3>Waktu eksekusi: sebelum vs sesudah indexing</h3><p class="muted">Median 7× EXPLAIN ANALYZE (cache hangat) · makin pendek makin baik · klik batang untuk detail</p></div>
+            <div class="row"><div class="seg sm" id="benchSeg"><button data-v="ms" aria-pressed="true">Waktu (ms)</button><button data-v="pct">Perubahan %</button></div><div class="tools" data-chart="bench" data-csv="bench"></div></div>
+          </div>
+          <div class="chart h340"><canvas id="bench"></canvas></div>
+        </div>
+        <div class="card c12">
+          <div class="card-h"><div><h3>Detail per query</h3><p class="muted">Klik kartu untuk melihat SQL, DDL index, dan query plan</p></div></div>
+          <div class="qcards" id="qcards"></div>
+        </div>
+        <div class="card c12 note" id="optNote"></div>
+      </div>
+    </section>
+
+    <footer class="foot">Seera.co · Final Project Manajemen Basis Data 2026 · Kelompok 7 (3B) · Data: generatedata.com → PostgreSQL 16</footer>
+  </div>
+</div>
+
+<!-- Modal detail query -->
+<div class="modal" id="modal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <button class="icon-btn close" id="mClose" aria-label="Tutup">✕</button>
+    <div id="mBody"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+/* Hasil 10 query bisnis + benchmark EXPLAIN ANALYZE (PostgreSQL 16) */
+window.SEERA = {"kpi": {"omzet": 19075840000.0, "laba": 8584128000.0, "unit": 100154.0, "pesanan": 50000.0, "pelanggan": 7987.0, "detail": 50000, "aov": 381516.8, "margin": 0.45}, "res": {"1": {"cols": ["bulan", "jumlah_pesanan", "omzet_penjualan"], "rows": [["2024-01-01", 1434, 551425000.0], ["2024-02-01", 1330, 504555000.0], ["2024-03-01", 1447, 557110000.0], ["2024-04-01", 1312, 494560000.0], ["2024-05-01", 1540, 594580000.0], ["2024-06-01", 1456, 557785000.0], ["2024-07-01", 1532, 570570000.0], ["2024-08-01", 1509, 576735000.0], ["2024-09-01", 1400, 535250000.0], ["2024-10-01", 1537, 588475000.0], ["2024-11-01", 1431, 558275000.0], ["2024-12-01", 1527, 567335000.0], ["2025-01-01", 1544, 599785000.0], ["2025-02-01", 1405, 529485000.0], ["2025-03-01", 1517, 565500000.0], ["2025-04-01", 1446, 560830000.0], ["2025-05-01", 1509, 558635000.0], ["2025-06-01", 1505, 586355000.0], ["2025-07-01", 1549, 595365000.0], ["2025-08-01", 1494, 570765000.0], ["2025-09-01", 1458, 544535000.0], ["2025-10-01", 1509, 580560000.0], ["2025-11-01", 1460, 564270000.0], ["2025-12-01", 1522, 571475000.0], ["2026-01-01", 1453, 562615000.0], ["2026-02-01", 1421, 523420000.0], ["2026-03-01", 1481, 575390000.0], ["2026-04-01", 1457, 573585000.0], ["2026-05-01", 1442, 537330000.0], ["2026-06-01", 1465, 565170000.0], ["2026-07-01", 1477, 556425000.0], ["2026-08-01", 1465, 569000000.0], ["2026-09-01", 1472, 560750000.0], ["2026-10-01", 1494, 567940000.0]]}, "2": {"cols": ["kode_produk", "nama_produk", "total_produk_terjual", "total_omzet"], "rows": [["SR-0049", "Gamis Inara Navy", 1706, 554450000.0], ["SR-0013", "Gamis Cahya Navy", 1700, 535500000.0], ["SR-0043", "Gamis Cahya Navy", 1673, 526995000.0], ["SR-0019", "Gamis Inara Navy", 1611, 523575000.0], ["SR-0007", "Gamis Ghina Navy", 1685, 513925000.0], ["SR-0025", "Gamis Elina Navy", 1773, 505305000.0], ["SR-0031", "Gamis Aira Navy", 1703, 502385000.0], ["SR-0001", "Gamis Aira Navy", 1697, 500615000.0], ["SR-0059", "Mukena Inara Maroon", 1728, 492480000.0], ["SR-0055", "Gamis Elina Navy", 1711, 487635000.0], ["SR-0029", "Mukena Inara Maroon", 1676, 477660000.0], ["SR-0053", "Mukena Cahya Maroon", 1706, 469150000.0], ["SR-0037", "Gamis Ghina Navy", 1522, 464210000.0], ["SR-0023", "Mukena Cahya Maroon", 1636, 449900000.0], ["SR-0005", "Mukena Elina Maroon", 1833, 449085000.0], ["SR-0034", "Outer Dinara Dusty Pink", 1737, 442935000.0], ["SR-0028", "Outer Hana Dusty Pink", 1789, 438305000.0], ["SR-0017", "Mukena Ghina Maroon", 1638, 434070000.0], ["SR-0041", "Mukena Aira Maroon", 1668, 425340000.0], ["SR-0047", "Mukena Ghina Maroon", 1595, 422675000.0], ["SR-0011", "Mukena Aira Maroon", 1649, 420495000.0], ["SR-0052", "Outer Bilqis Dusty Pink", 1757, 412895000.0], ["SR-0035", "Mukena Elina Maroon", 1684, 412580000.0], ["SR-0004", "Outer Dinara Dusty Pink", 1578, 402390000.0], ["SR-0058", "Outer Hana Dusty Pink", 1637, 401065000.0], ["SR-0046", "Outer Farah Dusty Pink", 1733, 389925000.0], ["SR-0022", "Outer Bilqis Dusty Pink", 1657, 389395000.0], ["SR-0016", "Outer Farah Dusty Pink", 1637, 368325000.0], ["SR-0009", "Tunik Inara Sage", 1709, 367435000.0], ["SR-0040", "Outer Jihan Dusty Pink", 1666, 358190000.0], ["SR-0039", "Tunik Inara Sage", 1664, 357760000.0], ["SR-0010", "Outer Jihan Dusty Pink", 1597, 343355000.0], ["SR-0003", "Tunik Cahya Sage", 1635, 335175000.0], ["SR-0027", "Tunik Ghina Sage", 1707, 332865000.0], ["SR-0033", "Tunik Cahya Sage", 1607, 329435000.0], ["SR-0021", "Tunik Aira Sage", 1733, 320605000.0], ["SR-0057", "Tunik Ghina Sage", 1593, 310635000.0], ["SR-0045", "Tunik Elina Sage", 1739, 304325000.0], ["SR-0015", "Tunik Elina Sage", 1713, 299775000.0], ["SR-0051", "Tunik Aira Sage", 1535, 283975000.0], ["SR-0044", "Hijab Dinara Mocca", 1729, 181545000.0], ["SR-0014", "Hijab Dinara Mocca", 1682, 176610000.0], ["SR-0008", "Hijab Hana Mocca", 1622, 154090000.0], ["SR-0038", "Hijab Hana Mocca", 1607, 152665000.0], ["SR-0032", "Hijab Bilqis Mocca", 1734, 147390000.0], ["SR-0026", "Hijab Farah Mocca", 1759, 131925000.0], ["SR-0002", "Hijab Bilqis Mocca", 1490, 126650000.0], ["SR-0024", "Bros Dinara Hitam", 1654, 124050000.0], ["SR-0056", "Hijab Farah Mocca", 1641, 123075000.0], ["SR-0054", "Bros Dinara Hitam", 1532, 114900000.0], ["SR-0050", "Hijab Jihan Mocca", 1713, 111345000.0], ["SR-0020", "Hijab Jihan Mocca", 1675, 108875000.0], ["SR-0048", "Bros Hana Hitam", 1675, 108875000.0], ["SR-0018", "Bros Hana Hitam", 1672, 108680000.0], ["SR-0042", "Bros Bilqis Hitam", 1669, 91795000.0], ["SR-0012", "Bros Bilqis Hitam", 1655, 91025000.0], ["SR-0036", "Bros Farah Hitam", 1745, 78525000.0], ["SR-0006", "Bros Farah Hitam", 1612, 72540000.0], ["SR-0060", "Bros Jihan Hitam", 1699, 59465000.0], ["SR-0030", "Bros Jihan Hitam", 1572, 55020000.0]]}, "3": {"cols": ["nama_kategori", "jumlah_jenis_produk", "total_produk_terjual"], "rows": [["Mukena", 10, 16813], ["Outer", 10, 16788], ["Gamis", 10, 16781], ["Hijab", 10, 16652], ["Tunik", 10, 16635], ["Aksesoris", 10, 16485]]}, "4": {"cols": ["nama_platform", "jumlah_pesanan", "total_omzet"], "rows": [["WhatsApp", 8461, 3244105000.0], ["Shopee", 8361, 3219850000.0], ["TikTok Shop", 8337, 3170840000.0], ["Tokopedia", 8252, 3165515000.0], ["Lazada", 8308, 3146490000.0], ["Website", 8281, 3129040000.0]]}, "5": {"cols": ["kode_produk", "nama_produk", "total_omzet", "total_keuntungan_kotor"], "rows": [["SR-0049", "Gamis Inara Navy", 554450000.0, 249502500.0], ["SR-0013", "Gamis Cahya Navy", 535500000.0, 240975000.0], ["SR-0043", "Gamis Cahya Navy", 526995000.0, 237147750.0], ["SR-0019", "Gamis Inara Navy", 523575000.0, 235608750.0], ["SR-0007", "Gamis Ghina Navy", 513925000.0, 231266250.0], ["SR-0025", "Gamis Elina Navy", 505305000.0, 227387250.0], ["SR-0031", "Gamis Aira Navy", 502385000.0, 226073250.0], ["SR-0001", "Gamis Aira Navy", 500615000.0, 225276750.0], ["SR-0059", "Mukena Inara Maroon", 492480000.0, 221616000.0], ["SR-0055", "Gamis Elina Navy", 487635000.0, 219435750.0], ["SR-0029", "Mukena Inara Maroon", 477660000.0, 214947000.0], ["SR-0053", "Mukena Cahya Maroon", 469150000.0, 211117500.0], ["SR-0037", "Gamis Ghina Navy", 464210000.0, 208894500.0], ["SR-0023", "Mukena Cahya Maroon", 449900000.0, 202455000.0], ["SR-0005", "Mukena Elina Maroon", 449085000.0, 202088250.0], ["SR-0034", "Outer Dinara Dusty Pink", 442935000.0, 199320750.0], ["SR-0028", "Outer Hana Dusty Pink", 438305000.0, 197237250.0], ["SR-0017", "Mukena Ghina Maroon", 434070000.0, 195331500.0], ["SR-0041", "Mukena Aira Maroon", 425340000.0, 191403000.0], ["SR-0047", "Mukena Ghina Maroon", 422675000.0, 190203750.0], ["SR-0011", "Mukena Aira Maroon", 420495000.0, 189222750.0], ["SR-0052", "Outer Bilqis Dusty Pink", 412895000.0, 185802750.0], ["SR-0035", "Mukena Elina Maroon", 412580000.0, 185661000.0], ["SR-0004", "Outer Dinara Dusty Pink", 402390000.0, 181075500.0], ["SR-0058", "Outer Hana Dusty Pink", 401065000.0, 180479250.0], ["SR-0046", "Outer Farah Dusty Pink", 389925000.0, 175466250.0], ["SR-0022", "Outer Bilqis Dusty Pink", 389395000.0, 175227750.0], ["SR-0016", "Outer Farah Dusty Pink", 368325000.0, 165746250.0], ["SR-0009", "Tunik Inara Sage", 367435000.0, 165345750.0], ["SR-0040", "Outer Jihan Dusty Pink", 358190000.0, 161185500.0], ["SR-0039", "Tunik Inara Sage", 357760000.0, 160992000.0], ["SR-0010", "Outer Jihan Dusty Pink", 343355000.0, 154509750.0], ["SR-0003", "Tunik Cahya Sage", 335175000.0, 150828750.0], ["SR-0027", "Tunik Ghina Sage", 332865000.0, 149789250.0], ["SR-0033", "Tunik Cahya Sage", 329435000.0, 148245750.0], ["SR-0021", "Tunik Aira Sage", 320605000.0, 144272250.0], ["SR-0057", "Tunik Ghina Sage", 310635000.0, 139785750.0], ["SR-0045", "Tunik Elina Sage", 304325000.0, 136946250.0], ["SR-0015", "Tunik Elina Sage", 299775000.0, 134898750.0], ["SR-0051", "Tunik Aira Sage", 283975000.0, 127788750.0], ["SR-0044", "Hijab Dinara Mocca", 181545000.0, 81695250.0], ["SR-0014", "Hijab Dinara Mocca", 176610000.0, 79474500.0], ["SR-0008", "Hijab Hana Mocca", 154090000.0, 69340500.0], ["SR-0038", "Hijab Hana Mocca", 152665000.0, 68699250.0], ["SR-0032", "Hijab Bilqis Mocca", 147390000.0, 66325500.0], ["SR-0026", "Hijab Farah Mocca", 131925000.0, 59366250.0], ["SR-0002", "Hijab Bilqis Mocca", 126650000.0, 56992500.0], ["SR-0024", "Bros Dinara Hitam", 124050000.0, 55822500.0], ["SR-0056", "Hijab Farah Mocca", 123075000.0, 55383750.0], ["SR-0054", "Bros Dinara Hitam", 114900000.0, 51705000.0], ["SR-0050", "Hijab Jihan Mocca", 111345000.0, 50105250.0], ["SR-0020", "Hijab Jihan Mocca", 108875000.0, 48993750.0], ["SR-0048", "Bros Hana Hitam", 108875000.0, 48993750.0], ["SR-0018", "Bros Hana Hitam", 108680000.0, 48906000.0], ["SR-0042", "Bros Bilqis Hitam", 91795000.0, 41307750.0], ["SR-0012", "Bros Bilqis Hitam", 91025000.0, 40961250.0], ["SR-0036", "Bros Farah Hitam", 78525000.0, 35336250.0], ["SR-0006", "Bros Farah Hitam", 72540000.0, 32643000.0], ["SR-0060", "Bros Jihan Hitam", 59465000.0, 26759250.0], ["SR-0030", "Bros Jihan Hitam", 55020000.0, 24759000.0]]}, "6": {"cols": ["pelanggan_id", "nama_pelanggan", "jumlah_transaksi", "total_pembelian"], "rows": [[6676, "Ratna Lestari", 14, 8100000.0], [7209, "Rizka Anggraini", 12, 7245000.0], [1562, "Dina Maharani", 18, 7115000.0], [1934, "Putri Rahmawati", 14, 7095000.0], [5328, "Maya Handayani", 15, 6860000.0], [6557, "Lestari Anggraini", 12, 6800000.0], [6700, "Ayu Hidayati", 11, 6745000.0], [4924, "Ayu Saputri", 13, 6715000.0], [7892, "Rina Lestari", 12, 6655000.0], [3652, "Rina Safitri", 12, 6620000.0]]}, "7": {"cols": ["kota", "jumlah_pesanan", "jumlah_pelanggan"], "rows": [["Malang", 3554, 571], ["Pekanbaru", 3458, 550], ["Medan", 3413, 539], ["Jakarta", 3386, 540], ["Surabaya", 3380, 540], ["Bogor", 3380, 544], ["Semarang", 3358, 534], ["Makassar", 3302, 535], ["Tangerang", 3291, 530], ["Palembang", 3289, 520], ["Yogyakarta", 3278, 526], ["Depok", 3277, 523], ["Bandung", 3253, 530], ["Denpasar", 3210, 510], ["Bekasi", 3171, 495]]}, "8": {"cols": ["keterangan_status", "jumlah_pesanan", "total_nilai_pesanan"], "rows": [["Selesai", 37126, 14186260000.0], ["Dikirim", 3880, 1467230000.0], ["Diproses", 2996, 1140350000.0], ["Dibatalkan", 2473, 942445000.0], ["Menunggu Pembayaran", 1985, 763835000.0], ["Dikembalikan", 1540, 575720000.0]]}, "9": {"cols": ["nama_ekspedisi", "jumlah_pengiriman", "jumlah_pesanan"], "rows": [["AnterAja", 8470, 8470], ["J&T Express", 8397, 8397], ["JNE", 8337, 8337], ["SiCepat", 8303, 8303], ["Pos Indonesia", 8254, 8254], ["Ninja Xpress", 8239, 8239]]}, "10": {"cols": ["status_pembayaran", "jumlah_pembayaran", "total_nominal_pembayaran"], "rows": [["Lunas", 44002, 33577635000.0], ["Dibatalkan", 2473, 1898635000.0], ["Menunggu", 1985, 1501805000.0], ["Refund", 1540, 1180465000.0]]}}, "bench": [{"no": 1, "judul": "Bagaimana perkembangan omzet penjualan Seera.co setiap bulan?", "sql": "SELECT\n    DATE_TRUNC('month', p.tanggal_pesanan::timestamp)::date AS bulan,\n    COUNT(DISTINCT p.pesanan_id) AS jumlah_pesanan,\n    SUM(dp.qty * dp.harga_satuan) AS omzet_penjualan\nFROM pesanan AS p\nJOIN detail_pesanan AS dp\n    ON p.pesanan_id = dp.pesanan_id\nJOIN platform AS pl\n    ON p.platform_id = pl.platform_id\nGROUP BY bulan\nORDER BY bulan ASC", "tujuan": "Tujuan: Mengetahui perkembangan omzet penjualan Seera.co setiap bulan untuk mengevaluasi tren dan performa penjualan", "s": {"0": {"ms": 54.681, "ddl": [], "plan": ["GroupAggregate  (cost=7043.76..7814.46 rows=1035 width=44) (actual time=43.164..54.269 rows=34 loops=1)", "  Group Key: ((date_trunc('month'::text, (p.tanggal_pesanan)::timestamp without time zone))::date)", "  Buffers: shared hit=786", "  ->  Sort  (cost=7043.76..7168.76 rows=50000 width=19) (actual time=42.806..45.235 rows=50000 loops=1)", "        Sort Key: ((date_trunc('month'::text, (p.tanggal_pesanan)::timestamp without time zone))::date), p.pesanan_id", "        Sort Method: quicksort  Memory: 3710kB", "        Buffers: shared hit=786", "        ->  Hash Join  (cost=1543.13..3141.35 rows=50000 width=19) (actual time=6.976..26.801 rows=50000 loops=1)", "              Hash Cond: (p.platform_id = pl.platform_id)", "              Buffers: shared hit=786", "              ->  Hash Join  (cost=1542.00..2541.26 rows=50000 width=23) (actual time=6.964..18.084 rows=50000 loops=1)", "                    Hash Cond: (dp.pesanan_id = p.pesanan_id)", "                    Buffers: shared hit=785", "                    ->  Seq Scan on detail_pesanan dp  (cost=0.00..868.00 rows=50000 width=15) (actual time=0.001..2.579 rows=50000 loops=1)", "                          Buffers: shared hit=368", "                    ->  Hash  (cost=917.00..917.00 rows=50000 width=12) (actual time=6.939..6.939 rows=50000 loops=1)", "                          Buckets: 65536  Batches: 1  Memory Usage: 2661kB", "                          Buffers: shared hit=417", "                          ->  Seq Scan on pesanan p  (cost=0.00..917.00 rows=50000 width=12) (actual time=0.002..3.249 rows=50000 loops=1)", "                                Buffers: shared hit=417", "              ->  Hash  (cost=1.06..1.06 rows=6 width=4) (actual time=0.008..0.008 rows=6 loops=1)", "                    Buckets: 1024  Batches: 1  Memory Usage: 9kB", "                    Buffers: shared hit=1", "                    ->  Seq Scan on platform pl  (cost=0.00..1.06 rows=6 width=4) (actual time=0.004..0.005 rows=6 loops=1)", "                          Buffers: shared hit=1", "Planning:", "  Buffers: shared hit=10", "Planning Time: 0.188 ms", "Execution Time: 54.463 ms"]}, "1": {"ms": 54.964, "ddl": ["CREATE INDEX idx_q1_a ON detail_pesanan(pesanan_id)"], "plan": ["GroupAggregate  (cost=7043.76..7814.46 rows=1035 width=44) (actual time=44.232..55.212 rows=34 loops=1)", "  Group Key: ((date_trunc('month'::text, (p.tanggal_pesanan)::timestamp without time zone))::date)", "  Buffers: shared hit=786", "  ->  Sort  (cost=7043.76..7168.76 rows=50000 width=19) (actual time=43.889..46.196 rows=50000 loops=1)", "        Sort Key: ((date_trunc('month'::text, (p.tanggal_pesanan)::timestamp without time zone))::date), p.pesanan_id", "        Sort Method: quicksort  Memory: 3710kB", "        Buffers: shared hit=786", "        ->  Hash Join  (cost=1543.13..3141.35 rows=50000 width=19) (actual time=6.957..27.279 rows=50000 loops=1)", "              Hash Cond: (p.platform_id = pl.platform_id)", "              Buffers: shared hit=786", "              ->  Hash Join  (cost=1542.00..2541.26 rows=50000 width=23) (actual time=6.944..18.603 rows=50000 loops=1)", "                    Hash Cond: (dp.pesanan_id = p.pesanan_id)", "                    Buffers: shared hit=785", "                    ->  Seq Scan on detail_pesanan dp  (cost=0.00..868.00 rows=50000 width=15) (actual time=0.001..2.514 rows=50000 loops=1)", "                          Buffers: shared hit=368", "                    ->  Hash  (cost=917.00..917.00 rows=50000 width=12) (actual time=6.907..6.908 rows=50000 loops=1)", "                          Buckets: 65536  Batches: 1  Memory Usage: 2661kB", "                          Buffers: shared hit=417", "                          ->  Seq Scan on pesanan p  (cost=0.00..917.00 rows=50000 width=12) (actual time=0.002..3.169 rows=50000 loops=1)", "                                Buffers: shared hit=417", "              ->  Hash  (cost=1.06..1.06 rows=6 width=4) (actual time=0.007..0.007 rows=6 loops=1)", "                    Buckets: 1024  Batches: 1  Memory Usage: 9kB", "                    Buffers: shared hit=1", "                    ->  Seq Scan on platform pl  (cost=0.00..1.06 rows=6 width=4) (actual time=0.004..0.004 rows=6 loops=1)", "                          Buffers: shared hit=1", "Planning:", "  Buffers: shared hit=16", "Planning Time: 0.247 ms", "Execution Time: 55.417 ms"]}, "2": {"ms": 57.654, "ddl": ["CREATE INDEX idx_q1_b ON detail_pesanan(pesanan_id) INCLUDE (qty, harga_satuan)", "CREATE INDEX idx_q1_c ON pesanan(pesanan_id) INCLUDE (platform_id, tanggal_pesanan)"], "plan": ["GroupAggregate  (cost=7043.76..7814.46 rows=1035 width=44) (actual time=45.905..57.404 rows=34 loops=1)", "  Group Key: ((date_trunc('month'::text, (p.tanggal_pesanan)::timestamp without time zone))::date)", "  Buffers: shared hit=786", "  ->  Sort  (cost=7043.76..7168.76 rows=50000 width=19) (actual time=45.516..48.261 rows=50000 loops=1)", "        Sort Key: ((date_trunc('month'::text, (p.tanggal_pesanan)::timestamp without time zone))::date), p.pesanan_id", "        Sort Method: quicksort  Memory: 3710kB", "        Buffers: shared hit=786", "        ->  Hash Join  (cost=1543.13..3141.35 rows=50000 width=19) (actual time=7.497..28.796 rows=50000 loops=1)", "              Hash Cond: (p.platform_id = pl.platform_id)", "              Buffers: shared hit=786", "              ->  Hash Join  (cost=1542.00..2541.26 rows=50000 width=23) (actual time=7.483..19.880 rows=50000 loops=1)", "                    Hash Cond: (dp.pesanan_id = p.pesanan_id)", "                    Buffers: shared hit=785", "                    ->  Seq Scan on detail_pesanan dp  (cost=0.00..868.00 rows=50000 width=15) (actual time=0.001..2.582 rows=50000 loops=1)", "                          Buffers: shared hit=368", "                    ->  Hash  (cost=917.00..917.00 rows=50000 width=12) (actual time=7.449..7.450 rows=50000 loops=1)", "                          Buckets: 65536  Batches: 1  Memory Usage: 2661kB", "                          Buffers: shared hit=417", "                          ->  Seq Scan on pesanan p  (cost=0.00..917.00 rows=50000 width=12) (actual time=0.003..3.323 rows=50000 loops=1)", "                                Buffers: shared hit=417", "              ->  Hash  (cost=1.06..1.06 rows=6 width=4) (actual time=0.008..0.008 rows=6 loops=1)", "                    Buckets: 1024  Batches: 1  Memory Usage: 9kB", "                    Buffers: shared hit=1", "                    ->  Seq Scan on platform pl  (cost=0.00..1.06 rows=6 width=4) (actual time=0.004..0.005 rows=6 loops=1)", "                          Buffers: shared hit=1", "Planning:", "  Buffers: shared hit=16", "Planning Time: 0.251 ms", "Execution Time: 57.654 ms"]}}}, {"no": 2, "judul": "Produk apa yang menghasilkan omzet penjualan terbesar?", "sql": "SELECT\n    pr.kode_produk,\n    pr.nama_produk,\n    SUM(dp.qty) AS total_produk_terjual,\n    SUM(dp.qty * dp.harga_satuan) AS total_omzet\nFROM produk pr\nJOIN detail_pesanan dp\n    ON pr.produk_id = dp.produk_id\nJOIN pesanan p\n    ON dp.pesanan_id = p.pesanan_id\nGROUP BY pr.produk_id, pr.kode_produk, pr.nama_produk\nORDER BY total_omzet DESC", "tujuan": "Tujuan: Mengidentifikasi produk yang memberikan kontribusi omzet terbesar bagi Seera.co.", "s": {"0": {"ms": 33.177, "ddl": [], "plan": ["Sort  (cost=3297.84..3297.99 rows=60 width=70) (actual time=33.240..33.246 rows=60 loops=1)", "  Sort Key: (sum(((dp.qty)::numeric * dp.harga_satuan))) DESC", "  Sort Method: quicksort  Memory: 29kB", "  Buffers: shared hit=508", "  ->  HashAggregate  (cost=3295.32..3296.07 rows=60 width=70) (actual time=33.205..33.220 rows=60 loops=1)", "        Group Key: pr.produk_id", "        Batches: 1  Memory Usage: 48kB", "        Buffers: shared hit=508", "        ->  Hash Join  (cost=1530.54..2670.32 rows=50000 width=41) (actual time=6.689..22.417 rows=50000 loops=1)", "              Hash Cond: (dp.pesanan_id = p.pesanan_id)", "              Buffers: shared hit=508", "              ->  Hash Join  (cost=2.35..1010.87 rows=50000 width=45) (actual time=0.019..9.027 rows=50000 loops=1)", "                    Hash Cond: (dp.produk_id = pr.produk_id)", "                    Buffers: shared hit=369", "                    ->  Seq Scan on detail_pesanan dp  (cost=0.00..868.00 rows=50000 width=19) (actual time=0.003..2.493 rows=50000 loops=1)", "                          Buffers: shared hit=368", "                    ->  Hash  (cost=1.60..1.60 rows=60 width=30) (actual time=0.014..0.015 rows=60 loops=1)", "                          Buckets: 1024  Batches: 1  Memory Usage: 12kB", "                          Buffers: shared hit=1", "                          ->  Seq Scan on produk pr  (cost=0.00..1.60 rows=60 width=30) (actual time=0.002..0.006 rows=60 loops=1)", "                                Buffers: shared hit=1", "              ->  Hash  (cost=903.19..903.19 rows=50000 width=4) (actual time=6.653..6.654 rows=50000 loops=1)", "                    Buckets: 65536  Batches: 1  Memory Usage: 2270kB", "                    Buffers: shared hit=139", "                    ->  Index Only Scan using pesanan_pkey on pesanan p  (cost=0.29..903.19 rows=50000 width=4) (actual time=0.007..3.198 rows=50000 loops=1)", "                          Heap Fetches: 0", "                          Buffers: shared hit=139", "Planning:", "  Buffers: shared hit=12", "Planning Time: 0.244 ms", "Execution Time: 33.292 ms"]}, "1": {"ms": 33.34, "ddl": ["CREATE INDEX idx_q2_a ON detail_pesanan(produk_id)"], "plan": ["Sort  (cost=3297.84..3297.99 rows=60 width=70) (actual time=32.803..32.809 rows=60 loops=1)", "  Sort Key: (sum(((dp.qty)::numeric * dp.harga_satuan))) DESC", "  Sort Method: quicksort  Memory: 29kB", "  Buffers: shared hit=508", "  ->  HashAggregate  (cost=3295.32..3296.07 rows=60 width=70) (actual time=32.768..32.781 rows=60 loops=1)", "        Group Key: pr.produk_id", "        Batches: 1  Memory Usage: 48kB", "        Buffers: shared hit=508", "        ->  Hash Join  (cost=1530.54..2670.32 rows=50000 width=41) (actual time=6.562..22.290 rows=50000 loops=1)", "              Hash Cond: (dp.pesanan_id = p.pesanan_id)", "              Buffers: shared hit=508", "              ->  Hash Join  (cost=2.35..1010.87 rows=50000 width=45) (actual time=0.020..8.921 rows=50000 loops=1)", "                    Hash Cond: (dp.produk_id = pr.produk_id)", "                    Buffers: shared hit=369", "                    ->  Seq Scan on detail_pesanan dp  (cost=0.00..868.00 rows=50000 width=19) (actual time=0.002..2.468 rows=50000 loops=1)", "                          Buffers: shared hit=368", "                    ->  Hash  (cost=1.60..1.60 rows=60 width=30) (actual time=0.015..0.016 rows=60 loops=1)", "                          Buckets: 1024  Batches: 1  Memory Usage: 12kB", "                          Buffers: shared hit=1", "                          ->  Seq Scan on produk pr  (cost=0.00..1.60 rows=60 width=30) (actual time=0.002..0.006 rows=60 loops=1)", "                                Buffers: shared hit=1", "              ->  Hash  (cost=903.19..903.19 rows=50000 width=4) (actual time=6.524..6.525 rows=50000 loops=1)", "                    Buckets: 65536  Batches: 1  Memory Usage: 2270kB", "                    Buffers: shared hit=139", "                    ->  Index Only Scan using pesanan_pkey on pesanan p  (cost=0.29..903.19 rows=50000 width=4) (actual time=0.007..3.120 rows=50000 loops=1)", "                          Heap Fetches: 0", "                          Buffers: shared hit=139", "Planning:", "  Buffers: shared hit=12", "Planning Time: 0.260 ms", "Execution Time: 32.855 ms"]}, "2": {"ms": 24.311, "ddl": ["CREATE INDEX idx_q2_b ON detail_pesanan(produk_id) INCLUDE (pesanan_id, qty, harga_satuan)"], "plan": ["Sort  (cost=3196.07..3196.22 rows=60 width=70) (actual time=23.645..24.810 rows=60 loops=1)", "  Sort Key: (sum(((dp.qty)::numeric * dp.harga_satuan))) DESC", "  Sort Method: quicksort  Memory: 29kB", "  Buffers: shared hit=417", "  ->  Finalize GroupAggregate  (cost=3178.35..3194.30 rows=60 width=70) (actual time=23.563..24.789 rows=60 loops=1)", "        Group Key: pr.produk_id", "        Buffers: shared hit=417", "        ->  Gather Merge  (cost=3178.35..3192.35 rows=120 width=70) (actual time=23.557..24.734 rows=120 loops=1)", "              Workers Planned: 2", "              Workers Launched: 2", "              Buffers: shared hit=417", "              ->  Sort  (cost=2178.32..2178.47 rows=60 width=70) (actual time=19.954..19.958 rows=40 loops=3)", "                    Sort Key: pr.produk_id", "                    Sort Method: quicksort  Memory: 32kB", "                    Buffers: shared hit=417", "                    Worker 0:  Sort Method: quicksort  Memory: 28kB", "                    Worker 1:  Sort Method: quicksort  Memory: 29kB", "                    ->  Partial HashAggregate  (cost=2175.80..2176.55 rows=60 width=70) (actual time=19.926..19.938 rows=40 loops=3)", "                          Group Key: pr.produk_id", "                          Batches: 1  Memory Usage: 48kB", "                          Buffers: shared hit=403", "                          Worker 0:  Batches: 1  Memory Usage: 32kB", "                          Worker 1:  Batches: 1  Memory Usage: 32kB", "                          ->  Parallel Hash Join  (cost=1067.72..1915.39 rows=20833 width=41) (actual time=4.972..16.475 rows=16667 loops=3)", "                                Hash Cond: (dp.pesanan_id = p.pesanan_id)", "                                Buffers: shared hit=403", "                                ->  Hash Join  (cost=2.77..795.75 rows=20833 width=45) (actual time=0.037..5.573 rows=16667 loops=3)", "                                      Hash Cond: (dp.produk_id = pr.produk_id)", "                                      Buffers: shared hit=256", "                                      ->  Parallel Index Only Scan using idx_q2_b on detail_pesanan dp  (cost=0.41..734.85 rows=20833 width=19) (actual time=0.012..1.266 rows=16667 loops=3)", "                                            Heap Fetches: 0", "                                            Buffers: shared hit=253", "                                      ->  Hash  (cost=1.60..1.60 rows=60 width=30) (actual time=0.017..0.018 rows=60 loops=3)", "                                            Buckets: 1024  Batches: 1  Memory Usage: 12kB", "                                            Buffers: shared hit=3", "                                            ->  Seq Scan on produk pr  (cost=0.00..1.60 rows=60 width=30) (actual time=0.004..0.008 rows=60 loops=3)", "                                                  Buffers: shared hit=3", "                                ->  Parallel Hash  (cost=697.31..697.31 rows=29412 width=4) (actual time=3.757..3.758 rows=16667 loops=3)", "                                      Buckets: 65536  Batches: 1  Memory Usage: 2528kB", "                                      Buffers: shared hit=141", "                                      ->  Parallel Index Only Scan using pesanan_pkey on pesanan p  (cost=0.29..697.31 rows=29412 width=4) (actual time=0.014..1.078 rows=16667 loops=3)", "                                            Heap Fetches: 0", "                                            Buffers: shared hit=141", "Planning:", "  Buffers: shared hit=12", "Planning Time: 0.211 ms", "Execution Time: 24.845 ms"]}}}, {"no": 3, "judul": "Kategori produk apa yang memiliki jumlah penjualan tertinggi?", "sql": "SELECT\n    kp.nama_kategori,\n    COUNT(DISTINCT pr.produk_id) AS jumlah_jenis_produk,\n    SUM(dp.qty) AS total_produk_terjual\nFROM kategori_produk kp\nJOIN produk pr\n    ON kp.kategori_id = pr.kategori_id\nJOIN detail_pesanan dp\n    ON pr.produk_id = dp.produk_id\nGROUP BY kp.nama_kategori\nORDER BY total_produk_terjual DESC", "tujuan": "Tujuan: Mengetahui kategori produk dengan jumlah penjualan tertinggi untuk menentukan prioritas pengembangan produk.", "s": {"0": {"ms": 30.58, "ddl": [], "plan": ["Sort  (cost=5638.50..5638.52 rows=6 width=22) (actual time=30.549..30.553 rows=6 loops=1)", "  Sort Key: (sum(dp.qty)) DESC", "  Sort Method: quicksort  Memory: 25kB", "  Buffers: shared hit=370", "  ->  GroupAggregate  (cost=5138.37..5638.43 rows=6 width=22) (actual time=25.318..30.546 rows=6 loops=1)", "        Group Key: kp.nama_kategori", "        Buffers: shared hit=370", "        ->  Sort  (cost=5138.37..5263.37 rows=50000 width=14) (actual time=24.416..26.791 rows=50000 loops=1)", "              Sort Key: kp.nama_kategori, pr.produk_id", "              Sort Method: quicksort  Memory: 3523kB", "              Buffers: shared hit=370", "              ->  Hash Join  (cost=3.49..1235.96 rows=50000 width=14) (actual time=0.022..13.030 rows=50000 loops=1)", "                    Hash Cond: (pr.kategori_id = kp.kategori_id)", "                    Buffers: shared hit=370", "                    ->  Hash Join  (cost=2.35..1010.87 rows=50000 width=12) (actual time=0.013..8.190 rows=50000 loops=1)", "                          Hash Cond: (dp.produk_id = pr.produk_id)", "                          Buffers: shared hit=369", "                          ->  Seq Scan on detail_pesanan dp  (cost=0.00..868.00 rows=50000 width=8) (actual time=0.001..2.292 rows=50000 loops=1)", "                                Buffers: shared hit=368", "                          ->  Hash  (cost=1.60..1.60 rows=60 width=8) (actual time=0.010..0.011 rows=60 loops=1)", "                                Buckets: 1024  Batches: 1  Memory Usage: 11kB", "                                Buffers: shared hit=1", "                                ->  Seq Scan on produk pr  (cost=0.00..1.60 rows=60 width=8) (actual time=0.001..0.005 rows=60 loops=1)", "                                      Buffers: shared hit=1", "                    ->  Hash  (cost=1.06..1.06 rows=6 width=10) (actual time=0.007..0.007 rows=6 loops=1)", "                          Buckets: 1024  Batches: 1  Memory Usage: 9kB", "                          Buffers: shared hit=1", "                          ->  Seq Scan on kategori_produk kp  (cost=0.00..1.06 rows=6 width=10) (actual time=0.004..0.005 rows=6 loops=1)", "                                Buffers: shared hit=1", "Planning:", "  Buffers: shared hit=8", "Planning Time: 0.184 ms", "Execution Time: 30.580 ms"]}, "1": {"ms": 31.363, "ddl": ["CREATE INDEX idx_q3_a ON detail_pesanan(produk_id)"], "plan": ["Sort  (cost=5638.50..5638.52 rows=6 width=22) (actual time=31.502..31.507 rows=6 loops=1)", "  Sort Key: (sum(dp.qty)) DESC", "  Sort Method: quicksort  Memory: 25kB", "  Buffers: shared hit=370", "  ->  GroupAggregate  (cost=5138.37..5638.43 rows=6 width=22) (actual time=26.132..31.499 rows=6 loops=1)", "        Group Key: kp.nama_kategori", "        Buffers: shared hit=370", "        ->  Sort  (cost=5138.37..5263.37 rows=50000 width=14) (actual time=25.216..27.722 rows=50000 loops=1)", "              Sort Key: kp.nama_kategori, pr.produk_id", "              Sort Method: quicksort  Memory: 3523kB", "              Buffers: shared hit=370", "              ->  Hash Join  (cost=3.49..1235.96 rows=50000 width=14) (actual time=0.020..13.348 rows=50000 loops=1)", "                    Hash Cond: (pr.kategori_id = kp.kategori_id)", "                    Buffers: shared hit=370", "                    ->  Hash Join  (cost=2.35..1010.87 rows=50000 width=12) (actual time=0.013..8.443 rows=50000 loops=1)", "                          Hash Cond: (dp.produk_id = pr.produk_id)", "                          Buffers: shared hit=369", "                          ->  Seq Scan on detail_pesanan dp  (cost=0.00..868.00 rows=50000 width=8) (actual time=0.001..2.330 rows=50000 loops=1)", "                                Buffers: shared hit=368", "                          ->  Hash  (cost=1.60..1.60 rows=60 width=8) (actual time=0.009..0.010 rows=60 loops=1)", "                                Buckets: 1024  Batches: 1  Memory Usage: 11kB", "                                Buffers: shared hit=1", "                                ->  Seq Scan on produk pr  (cost=0.00..1.60 rows=60 width=8) (actual time=0.001..0.005 rows=60 loops=1)", "                                      Buffers: shared hit=1", "                    ->  Hash  (cost=1.06..1.06 rows=6 width=10) (actual time=0.006..0.006 rows=6 loops=1)", "                          Buckets: 1024  Batches: 1  Memory Usage: 9kB", "                          Buffers: shared hit=1", "                          ->  Seq Scan on kategori_produk kp  (cost=0.00..1.06 rows=6 width=10) (actual time=0.003..0.004 rows=6 loops=1)", "                                Buffers: shared hit=1", "Planning:", "  Buffers: shared hit=8", "Planning Time: 0.171 ms", "Execution Time: 31.537 ms"]}, "2": {"ms": 31.485, "ddl": ["CREATE INDEX idx_q3_b ON detail_pesanan(produk_id) INCLUDE (qty)"], "plan": ["Sort  (cost=5638.50..5638.52 rows=6 width=22) (actual time=31.424..31.428 rows=6 loops=1)", "  Sort Key: (sum(dp.qty)) DESC", "  Sort Method: quicksort  Memory: 25kB", "  Buffers: shared hit=370", "  ->  GroupAggregate  (cost=5138.37..5638.43 rows=6 width=22) (actual time=26.101..31.421 rows=6 loops=1)", "        Group Key: kp.nama_kategori", "        Buffers: shared hit=370", "        ->  Sort  (cost=5138.37..5263.37 rows=50000 width=14) (actual time=25.172..27.632 rows=50000 loops=1)", "              Sort Key: kp.nama_kategori, pr.produk_id", "              Sort Method: quicksort  Memory: 3523kB", "              Buffers: shared hit=370", "              ->  Hash Join  (cost=3.49..1235.96 rows=50000 width=14) (actual time=0.021..13.415 rows=50000 loops=1)", "                    Hash Cond: (pr.kategori_id = kp.kategori_id)", "                    Buffers: shared hit=370", "                    ->  Hash Join  (cost=2.35..1010.87 rows=50000 width=12) (actual time=0.013..8.520 rows=50000 loops=1)", "                          Hash Cond: (dp.produk_id = pr.produk_id)", "                          Buffers: shared hit=369", "                          ->  Seq Scan on detail_pesanan dp  (cost=0.00..868.00 rows=50000 width=8) (actual time=0.001..2.395 rows=50000 loops=1)", "                                Buffers: shared hit=368", "                          ->  Hash  (cost=1.60..1.60 rows=60 width=8) (actual time=0.010..0.011 rows=60 loops=1)", "                                Buckets: 1024  Batches: 1  Memory Usage: 11kB", "                                Buffers: shared hit=1", "                                ->  Seq Scan on produk pr  (cost=0.00..1.60 rows=60 width=8) (actual time=0.001..0.005 rows=60 loops=1)", "                                      Buffers: shared hit=1", "                    ->  Hash  (cost=1.06..1.06 rows=6 width=10) (actual time=0.006..0.007 rows=6 loops=1)", "                          Buckets: 1024  Batches: 1  Memory Usage: 9kB", "                          Buffers: shared hit=1", "                          ->  Seq Scan on kategori_produk kp  (cost=0.00..1.06 rows=6 width=10) (actual time=0.003..0.004 rows=6 loops=1)", "                                Buffers: shared hit=1", "Planning:", "  Buffers: shared hit=8", "Planning Time: 0.168 ms", "Execution Time: 31.457 ms"]}}}, {"no": 4, "judul": "Platform penjualan mana yang memberikan omzet terbesar?", "sql": "SELECT\n    pl.nama_platform,\n    COUNT(DISTINCT p.pesanan_id) AS jumlah_pesanan,\n    SUM(dp.qty * dp.harga_satuan) AS total_omzet\nFROM platform pl\nJOIN pesanan p\n    ON pl.platform_id = p.platform_id\nJOIN detail_pesanan dp\n    ON p.pesanan_id = dp.pesanan_id\nGROUP BY pl.nama_platform\nORDER BY total_omzet DESC", "tujuan": "Tujuan: Mengidentifikasi platform penjualan yang memberikan kontribusi omzet terbesar bagi Seera.co.", "s": {"0": {"ms": 64.947, "ddl": [], "plan": ["Sort  (cost=7418.91..7418.93 rows=6 width=48) (actual time=65.833..65.838 rows=6 loops=1)", "  Sort Key: (sum(((dp.qty)::numeric * dp.harga_satuan))) DESC", "  Sort Method: quicksort  Memory: 25kB", "  Buffers: shared hit=786", "  ->  GroupAggregate  (cost=6668.76..7418.84 rows=6 width=48) (actual time=56.145..65.826 rows=6 loops=1)", "        Group Key: pl.nama_platform", "        Buffers: shared hit=786", "        ->  Sort  (cost=6668.76..6793.76 rows=50000 width=23) (actual time=54.217..56.288 rows=50000 loops=1)", "              Sort Key: pl.nama_platform, p.pesanan_id", "              Sort Method: quicksort  Memory: 3833kB", "              Buffers: shared hit=786", "              ->  Hash Join  (cost=1543.13..2766.35 rows=50000 width=23) (actual time=6.969..24.016 rows=50000 loops=1)", "                    Hash Cond: (p.platform_id = pl.platform_id)", "                    Buffers: shared hit=786", "                    ->  Hash Join  (cost=1542.00..2541.26 rows=50000 width=19) (actual time=6.956..18.932 rows=50000 loops=1)", "                          Hash Cond: (dp.pesanan_id = p.pesanan_id)", "                          Buffers: shared hit=785", "                          ->  Seq Scan on detail_pesanan dp  (cost=0.00..868.00 rows=50000 width=15) (actual time=0.001..2.570 rows=50000 loops=1)", "                                Buffers: shared hit=368", "                          ->  Hash  (cost=917.00..917.00 rows=50000 width=8) (actual time=6.911..6.912 rows=50000 loops=1)", "                                Buckets: 65536  Batches: 1  Memory Usage: 2466kB", "                                Buffers: shared hit=417", "                                ->  Seq Scan on pesanan p  (cost=0.00..917.00 rows=50000 width=8) (actual time=0.002..3.048 rows=50000 loops=1)", "                                      Buffers: shared hit=417", "                    ->  Hash  (cost=1.06..1.06 rows=6 width=12) (actual time=0.009..0.010 rows=6 loops=1)", "                          Buckets: 1024  Batches: 1  Memory Usage: 9kB", "                          Buffers: shared hit=1", "                          ->  Seq Scan on platform pl  (cost=0.00..1.06 rows=6 width=12) (actual time=0.005..0.006 rows=6 loops=1)", "                                Buffers: shared hit=1", "Planning:", "  Buffers: shared hit=10", "Planning Time: 0.224 ms", "Execution Time: 66.053 ms"]}, "1": {"ms": 71.14, "ddl": ["CREATE INDEX idx_q4_a ON detail_pesanan(pesanan_id)"], "plan": ["Sort  (cost=7418.91..7418.93 rows=6 width=48) (actual time=75.068..75.074 rows=6 loops=1)", "  Sort Key: (sum(((dp.qty)::numeric * dp.harga_satuan))) DESC", "  Sort Method: quicksort  Memory: 25kB", "  Buffers: shared hit=786", "  ->  GroupAggregate  (cost=6668.76..7418.84 rows=6 width=48) (actual time=65.462..75.058 rows=6 loops=1)", "        Group Key: pl.nama_platform", "        Buffers: shared hit=786", "        ->  Sort  (cost=6668.76..6793.76 rows=50000 width=23) (actual time=63.487..65.646 rows=50000 loops=1)", "              Sort Key: pl.nama_platform, p.pesanan_id", "              Sort Method: quicksort  Memory: 3833kB", "              Buffers: shared hit=786", "              ->  Hash Join  (cost=1543.13..2766.35 rows=50000 width=23) (actual time=12.952..32.076 rows=50000 loops=1)", "                    Hash Cond: (p.platform_id = pl.platform_id)", "                    Buffers: shared hit=786", "                    ->  Hash Join  (cost=1542.00..2541.26 rows=50000 width=19) (actual time=12.937..26.416 rows=50000 loops=1)", "                          Hash Cond: (dp.pesanan_id = p.pesanan_id)", "                          Buffers: shared hit=785", "                          ->  Seq Scan on detail_pesanan dp  (cost=0.00..868.00 rows=50000 width=15) (actual time=0.002..2.638 rows=50000 loops=1)", "                                Buffers: shared hit=368", "                          ->  Hash  (cost=917.00..917.00 rows=50000 width=8) (actual time=12.885..12.886 rows=50000 loops=1)", "                                Buckets: 65536  Batches: 1  Memory Usage: 2466kB", "                                Buffers: shared hit=417", "                                ->  Seq Scan on pesanan p  (cost=0.00..917.00 rows=50000 width=8) (actual time=0.002..5.644 rows=50000 loops=1)", "                                      Buffers: shared hit=417", "                    ->  Hash  (cost=1.06..1.06 rows=6 width=12) (actual time=0.011..0.012 rows=6 loops=1)", "                          Buckets: 1024  Batches: 1  Memory Usage: 9kB", "                          Buffers: shared hit=1", "                          ->  Seq Scan on platform pl  (cost=0.00..1.06 rows=6 width=12) (actual time=0.006..0.007 rows=6 loops=1)", "                                Buffers: shared hit=1", "Planning:", "  Buffers: shared hit=16", "Planning Time: 0.283 ms", "Execution Time: 75.339 ms"]}, "2": {"ms": 67.78, "ddl": ["CREATE INDEX idx_q4_b ON detail_pesanan(pesanan_id) INCLUDE (qty, harga_satuan)", "CREATE INDEX idx_q4_c ON pesanan(platform_id, pesanan_id)"], "plan": ["Sort  (cost=7405.10..7405.12 rows=6 width=48) (actual time=66.714..66.719 rows=6 loops=1)", "  Sort Key: (sum(((dp.qty)::numeric * dp.harga_satuan))) DESC", "  Sort Method: quicksort  Memory: 25kB", "  Buffers: shared hit=508", "  ->  GroupAggregate  (cost=6654.95..7405.03 rows=6 width=48) (actual time=57.120..66.708 rows=6 loops=1)", "        Group Key: pl.nama_platform", "        Buffers: shared hit=508", "        ->  Sort  (cost=6654.95..6779.95 rows=50000 width=23) (actual time=55.168..57.162 rows=50000 loops=1)", "              Sort Key: pl.nama_platform, p.pesanan_id", "              Sort Method: quicksort  Memory: 3833kB", "              Buffers: shared hit=508", "              ->  Hash Join  (cost=1529.33..2752.54 rows=50000 width=23) (actual time=7.436..24.851 rows=50000 loops=1)", "                    Hash Cond: (p.platform_id = pl.platform_id)", "                    Buffers: shared hit=508", "                    ->  Hash Join  (cost=1528.19..2527.45 rows=50000 width=19) (actual time=7.422..19.815 rows=50000 loops=1)", "                          Hash Cond: (dp.pesanan_id = p.pesanan_id)", "                          Buffers: shared hit=507", "                          ->  Seq Scan on detail_pesanan dp  (cost=0.00..868.00 rows=50000 width=15) (actual time=0.001..2.571 rows=50000 loops=1)", "                                Buffers: shared hit=368", "                          ->  Hash  (cost=903.19..903.19 rows=50000 width=8) (actual time=7.377..7.378 rows=50000 loops=1)", "                                Buckets: 65536  Batches: 1  Memory Usage: 2466kB", "                                Buffers: shared hit=139", "                                ->  Index Only Scan using idx_q4_c on pesanan p  (cost=0.29..903.19 rows=50000 width=8) (actual time=0.010..3.462 rows=50000 loops=1)", "                                      Heap Fetches: 0", "                                      Buffers: shared hit=139", "                    ->  Hash  (cost=1.06..1.06 rows=6 width=12) (actual time=0.008..0.009 rows=6 loops=1)", "                          Buckets: 1024  Batches: 1  Memory Usage: 9kB", "                          Buffers: shared hit=1", "                          ->  Seq Scan on platform pl  (cost=0.00..1.06 rows=6 width=12) (actual time=0.005..0.005 rows=6 loops=1)", "                                Buffers: shared hit=1", "Planning:", "  Buffers: shared hit=16", "Planning Time: 0.276 ms", "Execution Time: 66.956 ms"]}}}, {"no": 5, "judul": "Berapa keuntungan kotor yang diperoleh dari setiap produk?", "sql": "SELECT\n    pr.kode_produk,\n    pr.nama_produk,\n    SUM(dp.qty * dp.harga_satuan) AS total_omzet,\n    SUM(dp.qty * (dp.harga_satuan - dp.hpp_satuan))\n        AS total_keuntungan_kotor\nFROM produk pr\nJOIN detail_pesanan dp\n    ON pr.produk_id = dp.produk_id\nJOIN pesanan p\n    ON dp.pesanan_id = p.pesanan_id\nGROUP BY pr.produk_id, pr.kode_produk, pr.nama_produk\nORDER BY total_keuntungan_kotor DESC", "tujuan": "Tujuan: Mengetahui besarnya keuntungan kotor yang dihasilkan dari setiap produk untuk mengevaluasi profitabilitas produk.", "s": {"0": {"ms": 39.811, "ddl": [], "plan": ["Sort  (cost=3672.99..3673.14 rows=60 width=94) (actual time=39.763..39.768 rows=60 loops=1)", "  Sort Key: (sum(((dp.qty)::numeric * (dp.harga_satuan - dp.hpp_satuan)))) DESC", "  Sort Method: quicksort  Memory: 29kB", "  Buffers: shared hit=508", "  ->  HashAggregate  (cost=3670.32..3671.22 rows=60 width=94) (actual time=39.723..39.741 rows=60 loops=1)", "        Group Key: pr.produk_id", "        Batches: 1  Memory Usage: 80kB", "        Buffers: shared hit=508", "        ->  Hash Join  (cost=1530.54..2670.32 rows=50000 width=48) (actual time=6.662..21.652 rows=50000 loops=1)", "              Hash Cond: (dp.pesanan_id = p.pesanan_id)", "              Buffers: shared hit=508", "              ->  Hash Join  (cost=2.35..1010.87 rows=50000 width=52) (actual time=0.017..8.857 rows=50000 loops=1)", "                    Hash Cond: (dp.produk_id = pr.produk_id)", "                    Buffers: shared hit=369", "                    ->  Seq Scan on detail_pesanan dp  (cost=0.00..868.00 rows=50000 width=26) (actual time=0.002..2.276 rows=50000 loops=1)", "                          Buffers: shared hit=368", "                    ->  Hash  (cost=1.60..1.60 rows=60 width=30) (actual time=0.013..0.014 rows=60 loops=1)", "                          Buckets: 1024  Batches: 1  Memory Usage: 12kB", "                          Buffers: shared hit=1", "                          ->  Seq Scan on produk pr  (cost=0.00..1.60 rows=60 width=30) (actual time=0.002..0.005 rows=60 loops=1)", "                                Buffers: shared hit=1", "              ->  Hash  (cost=903.19..903.19 rows=50000 width=4) (actual time=6.629..6.630 rows=50000 loops=1)", "                    Buckets: 65536  Batches: 1  Memory Usage: 2270kB", "                    Buffers: shared hit=139", "                    ->  Index Only Scan using pesanan_pkey on pesanan p  (cost=0.29..903.19 rows=50000 width=4) (actual time=0.007..3.146 rows=50000 loops=1)", "                          Heap Fetches: 0", "                          Buffers: shared hit=139", "Planning:", "  Buffers: shared hit=12", "Planning Time: 0.221 ms", "Execution Time: 39.811 ms"]}, "1": {"ms": 40.809, "ddl": ["CREATE INDEX idx_q5_a ON detail_pesanan(produk_id)"], "plan": ["Sort  (cost=3672.99..3673.14 rows=60 width=94) (actual time=40.430..40.436 rows=60 loops=1)", "  Sort Key: (sum(((dp.qty)::numeric * (dp.harga_satuan - dp.hpp_satuan)))) DESC", "  Sort Method: quicksort  Memory: 29kB", "  Buffers: shared hit=508", "  ->  HashAggregate  (cost=3670.32..3671.22 rows=60 width=94) (actual time=40.383..40.399 rows=60 loops=1)", "        Group Key: pr.produk_id", "        Batches: 1  Memory Usage: 80kB", "        Buffers: shared hit=508", "        ->  Hash Join  (cost=1530.54..2670.32 rows=50000 width=48) (actual time=6.713..22.055 rows=50000 loops=1)", "              Hash Cond: (dp.pesanan_id = p.pesanan_id)", "              Buffers: shared hit=508", "              ->  Hash Join  (cost=2.35..1010.87 rows=50000 width=52) (actual time=0.019..9.126 rows=50000 loops=1)", "                    Hash Cond: (dp.produk_id = pr.produk_id)", "                    Buffers: shared hit=369", "                    ->  Seq Scan on detail_pesanan dp  (cost=0.00..868.00 rows=50000 width=26) (actual time=0.002..2.363 rows=50000 loops=1)", "                          Buffers: shared hit=368", "                    ->  Hash  (cost=1.60..1.60 rows=60 width=30) (actual time=0.015..0.016 rows=60 loops=1)", "                          Buckets: 1024  Batches: 1  Memory Usage: 12kB", "                          Buffers: shared hit=1", "                          ->  Seq Scan on produk pr  (cost=0.00..1.60 rows=60 width=30) (actual time=0.002..0.007 rows=60 loops=1)", "                                Buffers: shared hit=1", "              ->  Hash  (cost=903.19..903.19 rows=50000 width=4) (actual time=6.678..6.679 rows=50000 loops=1)", "                    Buckets: 65536  Batches: 1  Memory Usage: 2270kB", "                    Buffers: shared hit=139", "                    ->  Index Only Scan using pesanan_pkey on pesanan p  (cost=0.29..903.19 rows=50000 width=4) (actual time=0.007..3.230 rows=50000 loops=1)", "                          Heap Fetches: 0", "                          Buffers: shared hit=139", "Planning:", "  Buffers: shared hit=12", "Planning Time: 0.229 ms", "Execution Time: 40.479 ms"]}, "2": {"ms": 28.333, "ddl": ["CREATE INDEX idx_q5_b ON detail_pesanan(produk_id) INCLUDE (pesanan_id, qty, harga_satuan, hpp_satuan)"], "plan": ["Sort  (cost=3413.42..3413.57 rows=60 width=94) (actual time=27.053..28.267 rows=60 loops=1)", "  Sort Key: (sum(((dp.qty)::numeric * (dp.harga_satuan - dp.hpp_satuan)))) DESC", "  Sort Method: quicksort  Memory: 29kB", "  Buffers: shared hit=471", "  ->  Finalize GroupAggregate  (cost=3395.25..3411.65 rows=60 width=94) (actual time=26.933..28.217 rows=60 loops=1)", "        Group Key: pr.produk_id", "        Buffers: shared hit=471", "        ->  Gather Merge  (cost=3395.25..3409.25 rows=120 width=94) (actual time=26.924..28.137 rows=121 loops=1)", "              Workers Planned: 2", "              Workers Launched: 2", "              Buffers: shared hit=471", "              ->  Sort  (cost=2395.22..2395.37 rows=60 width=94) (actual time=23.433..23.437 rows=40 loops=3)", "                    Sort Key: pr.produk_id", "                    Sort Method: quicksort  Memory: 36kB", "                    Buffers: shared hit=471", "                    Worker 0:  Sort Method: quicksort  Memory: 30kB", "                    Worker 1:  Sort Method: quicksort  Memory: 30kB", "                    ->  Partial HashAggregate  (cost=2392.55..2393.45 rows=60 width=94) (actual time=23.400..23.415 rows=40 loops=3)", "                          Group Key: pr.produk_id", "                          Batches: 1  Memory Usage: 80kB", "                          Buffers: shared hit=457", "                          Worker 0:  Batches: 1  Memory Usage: 48kB", "                          Worker 1:  Batches: 1  Memory Usage: 48kB", "                          ->  Parallel Hash Join  (cost=1067.72..1975.89 rows=20833 width=48) (actual time=6.233..14.202 rows=16667 loops=3)", "                                Hash Cond: (dp.pesanan_id = p.pesanan_id)", "                                Buffers: shared hit=457", "                                ->  Hash Join  (cost=2.77..856.25 rows=20833 width=52) (actual time=0.406..4.925 rows=16667 loops=3)", "                                      Hash Cond: (dp.produk_id = pr.produk_id)", "                                      Buffers: shared hit=310", "                                      ->  Parallel Index Only Scan using idx_q5_b on detail_pesanan dp  (cost=0.41..795.35 rows=20833 width=26) (actual time=0.376..1.740 rows=16667 loops=3)", "                                            Heap Fetches: 0", "                                            Buffers: shared hit=307", "                                      ->  Hash  (cost=1.60..1.60 rows=60 width=30) (actual time=0.020..0.020 rows=60 loops=3)", "                                            Buckets: 1024  Batches: 1  Memory Usage: 12kB", "                                            Buffers: shared hit=3", "                                            ->  Seq Scan on produk pr  (cost=0.00..1.60 rows=60 width=30) (actual time=0.006..0.010 rows=60 loops=3)", "                                                  Buffers: shared hit=3", "                                ->  Parallel Hash  (cost=697.31..697.31 rows=29412 width=4) (actual time=4.067..4.067 rows=16667 loops=3)", "                                      Buckets: 65536  Batches: 1  Memory Usage: 2528kB", "                                      Buffers: shared hit=141", "                                      ->  Parallel Index Only Scan using pesanan_pkey on pesanan p  (cost=0.29..697.31 rows=29412 width=4) (actual time=0.015..1.144 rows=16667 loops=3)", "                                            Heap Fetches: 0", "                                            Buffers: shared hit=141", "Planning:", "  Buffers: shared hit=12", "Planning Time: 0.237 ms", "Execution Time: 28.333 ms"]}}}, {"no": 6, "judul": "Siapa saja 10 pelanggan dengan total pembelian terbesar?", "sql": "SELECT\n    plg.pelanggan_id,\n    plg.nama_pelanggan,\n    COUNT(DISTINCT p.pesanan_id) AS jumlah_transaksi,\n    SUM(dp.qty * dp.harga_satuan) AS total_pembelian\nFROM pelanggan plg\nJOIN pesanan p\n    ON plg.pelanggan_id = p.pelanggan_id\nJOIN detail_pesanan dp\n    ON p.pesanan_id = dp.pesanan_id\nGROUP BY plg.pelanggan_id, plg.nama_pelanggan\nORDER BY total_pembelian DESC\nLIMIT 10", "tujuan": "Tujuan: Mengidentifikasi pelanggan dengan total pembelian terbesar sebagai dasar penentuan strategi loyalitas pelanggan.", "s": {"0": {"ms": 62.339, "ddl": [], "plan": ["Limit  (cost=7868.87..7868.89 rows=10 width=57) (actual time=62.040..62.046 rows=10 loops=1)", "  Buffers: shared hit=876, temp read=272 written=273", "  ->  Sort  (cost=7868.87..7888.87 rows=8000 width=57) (actual time=62.038..62.043 rows=10 loops=1)", "        Sort Key: (sum(((dp.qty)::numeric * dp.harga_satuan))) DESC", "        Sort Method: top-N heapsort  Memory: 26kB", "        Buffers: shared hit=876, temp read=272 written=273", "        ->  GroupAggregate  (cost=6845.99..7695.99 rows=8000 width=57) (actual time=45.645..61.040 rows=7987 loops=1)", "              Group Key: plg.pelanggan_id", "              Buffers: shared hit=876, temp read=272 written=273", "              ->  Sort  (cost=6845.99..6970.99 rows=50000 width=32) (actual time=45.628..48.953 rows=50000 loops=1)", "                    Sort Key: plg.pelanggan_id, p.pesanan_id", "                    Sort Method: external merge  Disk: 2176kB", "                    Buffers: shared hit=876, temp read=272 written=273", "                    ->  Hash Join  (cost=1813.00..2943.58 rows=50000 width=32) (actual time=8.235..26.970 rows=50000 loops=1)", "                          Hash Cond: (p.pelanggan_id = plg.pelanggan_id)", "                          Buffers: shared hit=876", "                          ->  Hash Join  (cost=1542.00..2541.26 rows=50000 width=19) (actual time=7.074..19.227 rows=50000 loops=1)", "                                Hash Cond: (dp.pesanan_id = p.pesanan_id)", "                                Buffers: shared hit=785", "                                ->  Seq Scan on detail_pesanan dp  (cost=0.00..868.00 rows=50000 width=15) (actual time=0.002..2.600 rows=50000 loops=1)", "                                      Buffers: shared hit=368", "                                ->  Hash  (cost=917.00..917.00 rows=50000 width=8) (actual time=7.026..7.027 rows=50000 loops=1)", "                                      Buckets: 65536  Batches: 1  Memory Usage: 2466kB", "                                      Buffers: shared hit=417", "                                      ->  Seq Scan on pesanan p  (cost=0.00..917.00 rows=50000 width=8) (actual time=0.002..2.991 rows=50000 loops=1)", "                                            Buffers: shared hit=417", "                          ->  Hash  (cost=171.00..171.00 rows=8000 width=17) (actual time=1.155..1.156 rows=8000 loops=1)", "                                Buckets: 8192  Batches: 1  Memory Usage: 455kB", "                                Buffers: shared hit=91", "                                ->  Seq Scan on pelanggan plg  (cost=0.00..171.00 rows=8000 width=17) (actual time=0.004..0.500 rows=8000 loops=1)", "                                      Buffers: shared hit=91", "Planning:", "  Buffers: shared hit=14", "Planning Time: 0.281 ms", "Execution Time: 62.339 ms"]}, "1": {"ms": 65.412, "ddl": ["CREATE INDEX idx_q6_a ON pesanan(pelanggan_id)", "CREATE INDEX idx_q6_a2 ON detail_pesanan(pesanan_id)"], "plan": ["Limit  (cost=7868.87..7868.89 rows=10 width=57) (actual time=65.217..65.222 rows=10 loops=1)", "  Buffers: shared hit=876, temp read=272 written=273", "  ->  Sort  (cost=7868.87..7888.87 rows=8000 width=57) (actual time=65.215..65.219 rows=10 loops=1)", "        Sort Key: (sum(((dp.qty)::numeric * dp.harga_satuan))) DESC", "        Sort Method: top-N heapsort  Memory: 26kB", "        Buffers: shared hit=876, temp read=272 written=273", "        ->  GroupAggregate  (cost=6845.99..7695.99 rows=8000 width=57) (actual time=48.476..64.178 rows=7987 loops=1)", "              Group Key: plg.pelanggan_id", "              Buffers: shared hit=876, temp read=272 written=273", "              ->  Sort  (cost=6845.99..6970.99 rows=50000 width=32) (actual time=48.433..51.717 rows=50000 loops=1)", "                    Sort Key: plg.pelanggan_id, p.pesanan_id", "                    Sort Method: external merge  Disk: 2176kB", "                    Buffers: shared hit=876, temp read=272 written=273", "                    ->  Hash Join  (cost=1813.00..2943.58 rows=50000 width=32) (actual time=8.180..28.565 rows=50000 loops=1)", "                          Hash Cond: (p.pelanggan_id = plg.pelanggan_id)", "                          Buffers: shared hit=876", "                          ->  Hash Join  (cost=1542.00..2541.26 rows=50000 width=19) (actual time=6.976..19.961 rows=50000 loops=1)", "                                Hash Cond: (dp.pesanan_id = p.pesanan_id)", "                                Buffers: shared hit=785", "                                ->  Seq Scan on detail_pesanan dp  (cost=0.00..868.00 rows=50000 width=15) (actual time=0.003..2.599 rows=50000 loops=1)", "                                      Buffers: shared hit=368", "                                ->  Hash  (cost=917.00..917.00 rows=50000 width=8) (actual time=6.936..6.937 rows=50000 loops=1)", "                                      Buckets: 65536  Batches: 1  Memory Usage: 2466kB", "                                      Buffers: shared hit=417", "                                      ->  Seq Scan on pesanan p  (cost=0.00..917.00 rows=50000 width=8) (actual time=0.002..3.030 rows=50000 loops=1)", "                                            Buffers: shared hit=417", "                          ->  Hash  (cost=171.00..171.00 rows=8000 width=17) (actual time=1.197..1.198 rows=8000 loops=1)", "                                Buckets: 8192  Batches: 1  Memory Usage: 455kB", "                                Buffers: shared hit=91", "                                ->  Seq Scan on pelanggan plg  (cost=0.00..171.00 rows=8000 width=17) (actual time=0.004..0.513 rows=8000 loops=1)", "                                      Buffers: shared hit=91", "Planning:", "  Buffers: shared hit=26", "Planning Time: 0.323 ms", "Execution Time: 65.513 ms"]}, "2": {"ms": 71.402, "ddl": ["CREATE INDEX idx_q6_b ON pesanan(pelanggan_id) INCLUDE (pesanan_id)", "CREATE INDEX idx_q6_c ON detail_pesanan(pesanan_id) INCLUDE (qty, harga_satuan)"], "plan": ["Limit  (cost=7855.06..7855.08 rows=10 width=57) (actual time=67.957..67.964 rows=10 loops=1)", "  Buffers: shared hit=598, temp read=272 written=273", "  ->  Sort  (cost=7855.06..7875.06 rows=8000 width=57) (actual time=67.956..67.961 rows=10 loops=1)", "        Sort Key: (sum(((dp.qty)::numeric * dp.harga_satuan))) DESC", "        Sort Method: top-N heapsort  Memory: 26kB", "        Buffers: shared hit=598, temp read=272 written=273", "        ->  GroupAggregate  (cost=6832.18..7682.18 rows=8000 width=57) (actual time=51.471..66.915 rows=7987 loops=1)", "              Group Key: plg.pelanggan_id", "              Buffers: shared hit=598, temp read=272 written=273", "              ->  Sort  (cost=6832.18..6957.18 rows=50000 width=32) (actual time=51.450..54.783 rows=50000 loops=1)", "                    Sort Key: plg.pelanggan_id, p.pesanan_id", "                    Sort Method: external merge  Disk: 2176kB", "                    Buffers: shared hit=598, temp read=272 written=273", "                    ->  Hash Join  (cost=1799.19..2929.77 rows=50000 width=32) (actual time=9.025..31.107 rows=50000 loops=1)", "                          Hash Cond: (p.pelanggan_id = plg.pelanggan_id)", "                          Buffers: shared hit=598", "                          ->  Hash Join  (cost=1528.19..2527.45 rows=50000 width=19) (actual time=7.841..23.062 rows=50000 loops=1)", "                                Hash Cond: (dp.pesanan_id = p.pesanan_id)", "                                Buffers: shared hit=507", "                                ->  Seq Scan on detail_pesanan dp  (cost=0.00..868.00 rows=50000 width=15) (actual time=0.003..2.679 rows=50000 loops=1)", "                                      Buffers: shared hit=368", "                                ->  Hash  (cost=903.19..903.19 rows=50000 width=8) (actual time=7.768..7.769 rows=50000 loops=1)", "                                      Buckets: 65536  Batches: 1  Memory Usage: 2466kB", "                                      Buffers: shared hit=139", "                                      ->  Index Only Scan using idx_q6_b on pesanan p  (cost=0.29..903.19 rows=50000 width=8) (actual time=0.014..3.657 rows=50000 loops=1)", "                                            Heap Fetches: 0", "                                            Buffers: shared hit=139", "                          ->  Hash  (cost=171.00..171.00 rows=8000 width=17) (actual time=1.170..1.171 rows=8000 loops=1)", "                                Buckets: 8192  Batches: 1  Memory Usage: 455kB", "                                Buffers: shared hit=91", "                                ->  Seq Scan on pelanggan plg  (cost=0.00..171.00 rows=8000 width=17) (actual time=0.005..0.508 rows=8000 loops=1)", "                                      Buffers: shared hit=91", "Planning:", "  Buffers: shared hit=26", "Planning Time: 0.320 ms", "Execution Time: 68.284 ms"]}}}, {"no": 7, "judul": "Kota mana yang memiliki jumlah pesanan terbanyak?", "sql": "SELECT\n    plg.kota,\n    COUNT(DISTINCT p.pesanan_id) AS jumlah_pesanan,\n    COUNT(DISTINCT plg.pelanggan_id) AS jumlah_pelanggan\nFROM pelanggan plg\nJOIN pesanan p\n    ON plg.pelanggan_id = p.pelanggan_id\nJOIN platform pl\n    ON p.platform_id = pl.platform_id\nGROUP BY plg.kota\nORDER BY jumlah_pesanan DESC", "tujuan": "Tujuan: Mengetahui kota dengan jumlah pesanan terbanyak untuk mengidentifikasi wilayah pasar potensial.", "s": {"0": {"ms": 52.355, "ddl": [], "plan": ["Sort  (cost=5947.26..5947.30 rows=15 width=24) (actual time=54.443..54.450 rows=15 loops=1)", "  Sort Key: (count(DISTINCT p.pesanan_id)) DESC", "  Sort Method: quicksort  Memory: 25kB", "  Buffers: shared hit=509", "  ->  GroupAggregate  (cost=5446.82..5946.97 rows=15 width=24) (actual time=45.667..54.437 rows=15 loops=1)", "        Group Key: plg.kota", "        Buffers: shared hit=509", "        ->  Sort  (cost=5446.82..5571.82 rows=50000 width=16) (actual time=45.032..47.345 rows=50000 loops=1)", "              Sort Key: plg.kota, p.pesanan_id", "              Sort Method: quicksort  Memory: 3602kB", "              Buffers: shared hit=509", "              ->  Hash Join  (cost=272.13..1544.41 rows=50000 width=16) (actual time=1.325..15.261 rows=50000 loops=1)", "                    Hash Cond: (p.platform_id = pl.platform_id)", "                    Buffers: shared hit=509", "                    ->  Hash Join  (cost=271.00..1319.32 rows=50000 width=20) (actual time=1.314..10.366 rows=50000 loops=1)", "                          Hash Cond: (p.pelanggan_id = plg.pelanggan_id)", "                          Buffers: shared hit=508", "                          ->  Seq Scan on pesanan p  (cost=0.00..917.00 rows=50000 width=12) (actual time=0.002..2.430 rows=50000 loops=1)", "                                Buffers: shared hit=417", "                          ->  Hash  (cost=171.00..171.00 rows=8000 width=12) (actual time=1.306..1.307 rows=8000 loops=1)", "                                Buckets: 8192  Batches: 1  Memory Usage: 425kB", "                                Buffers: shared hit=91", "                                ->  Seq Scan on pelanggan plg  (cost=0.00..171.00 rows=8000 width=12) (actual time=0.003..0.526 rows=8000 loops=1)", "                                      Buffers: shared hit=91", "                    ->  Hash  (cost=1.06..1.06 rows=6 width=4) (actual time=0.007..0.008 rows=6 loops=1)", "                          Buckets: 1024  Batches: 1  Memory Usage: 9kB", "                          Buffers: shared hit=1", "                          ->  Seq Scan on platform pl  (cost=0.00..1.06 rows=6 width=4) (actual time=0.004..0.005 rows=6 loops=1)", "                                Buffers: shared hit=1", "Planning:", "  Buffers: shared hit=10", "Planning Time: 0.185 ms", "Execution Time: 54.607 ms"]}, "1": {"ms": 56.103, "ddl": ["CREATE INDEX idx_q7_a ON pesanan(pelanggan_id)"], "plan": ["Sort  (cost=5947.26..5947.30 rows=15 width=24) (actual time=55.869..55.875 rows=15 loops=1)", "  Sort Key: (count(DISTINCT p.pesanan_id)) DESC", "  Sort Method: quicksort  Memory: 25kB", "  Buffers: shared hit=509", "  ->  GroupAggregate  (cost=5446.82..5946.97 rows=15 width=24) (actual time=46.653..55.861 rows=15 loops=1)", "        Group Key: plg.kota", "        Buffers: shared hit=509", "        ->  Sort  (cost=5446.82..5571.82 rows=50000 width=16) (actual time=45.984..48.607 rows=50000 loops=1)", "              Sort Key: plg.kota, p.pesanan_id", "              Sort Method: quicksort  Memory: 3602kB", "              Buffers: shared hit=509", "              ->  Hash Join  (cost=272.13..1544.41 rows=50000 width=16) (actual time=1.402..15.619 rows=50000 loops=1)", "                    Hash Cond: (p.platform_id = pl.platform_id)", "                    Buffers: shared hit=509", "                    ->  Hash Join  (cost=271.00..1319.32 rows=50000 width=20) (actual time=1.390..10.778 rows=50000 loops=1)", "                          Hash Cond: (p.pelanggan_id = plg.pelanggan_id)", "                          Buffers: shared hit=508", "                          ->  Seq Scan on pesanan p  (cost=0.00..917.00 rows=50000 width=12) (actual time=0.002..2.513 rows=50000 loops=1)", "                                Buffers: shared hit=417", "                          ->  Hash  (cost=171.00..171.00 rows=8000 width=12) (actual time=1.381..1.382 rows=8000 loops=1)", "                                Buckets: 8192  Batches: 1  Memory Usage: 425kB", "                                Buffers: shared hit=91", "                                ->  Seq Scan on pelanggan plg  (cost=0.00..171.00 rows=8000 width=12) (actual time=0.003..0.588 rows=8000 loops=1)", "                                      Buffers: shared hit=91", "                    ->  Hash  (cost=1.06..1.06 rows=6 width=4) (actual time=0.008..0.009 rows=6 loops=1)", "                          Buckets: 1024  Batches: 1  Memory Usage: 9kB", "                          Buffers: shared hit=1", "                          ->  Seq Scan on platform pl  (cost=0.00..1.06 rows=6 width=4) (actual time=0.004..0.005 rows=6 loops=1)", "                                Buffers: shared hit=1", "Planning:", "  Buffers: shared hit=16", "Planning Time: 0.232 ms", "Execution Time: 56.098 ms"]}, "2": {"ms": 55.962, "ddl": ["CREATE INDEX idx_q7_b ON pesanan(pelanggan_id) INCLUDE (pesanan_id, platform_id)"], "plan": ["Sort  (cost=5947.26..5947.30 rows=15 width=24) (actual time=55.626..55.632 rows=15 loops=1)", "  Sort Key: (count(DISTINCT p.pesanan_id)) DESC", "  Sort Method: quicksort  Memory: 25kB", "  Buffers: shared hit=509", "  ->  GroupAggregate  (cost=5446.82..5946.97 rows=15 width=24) (actual time=46.446..55.620 rows=15 loops=1)", "        Group Key: plg.kota", "        Buffers: shared hit=509", "        ->  Sort  (cost=5446.82..5571.82 rows=50000 width=16) (actual time=45.799..48.417 rows=50000 loops=1)", "              Sort Key: plg.kota, p.pesanan_id", "              Sort Method: quicksort  Memory: 3602kB", "              Buffers: shared hit=509", "              ->  Hash Join  (cost=272.13..1544.41 rows=50000 width=16) (actual time=1.437..15.461 rows=50000 loops=1)", "                    Hash Cond: (p.platform_id = pl.platform_id)", "                    Buffers: shared hit=509", "                    ->  Hash Join  (cost=271.00..1319.32 rows=50000 width=20) (actual time=1.424..10.584 rows=50000 loops=1)", "                          Hash Cond: (p.pelanggan_id = plg.pelanggan_id)", "                          Buffers: shared hit=508", "                          ->  Seq Scan on pesanan p  (cost=0.00..917.00 rows=50000 width=12) (actual time=0.002..2.441 rows=50000 loops=1)", "                                Buffers: shared hit=417", "                          ->  Hash  (cost=171.00..171.00 rows=8000 width=12) (actual time=1.414..1.415 rows=8000 loops=1)", "                                Buckets: 8192  Batches: 1  Memory Usage: 425kB", "                                Buffers: shared hit=91", "                                ->  Seq Scan on pelanggan plg  (cost=0.00..171.00 rows=8000 width=12) (actual time=0.002..0.589 rows=8000 loops=1)", "                                      Buffers: shared hit=91", "                    ->  Hash  (cost=1.06..1.06 rows=6 width=4) (actual time=0.009..0.009 rows=6 loops=1)", "                          Buckets: 1024  Batches: 1  Memory Usage: 9kB", "                          Buffers: shared hit=1", "                          ->  Seq Scan on platform pl  (cost=0.00..1.06 rows=6 width=4) (actual time=0.005..0.006 rows=6 loops=1)", "                                Buffers: shared hit=1", "Planning:", "  Buffers: shared hit=16", "Planning Time: 0.243 ms", "Execution Time: 55.805 ms"]}}}, {"no": 8, "judul": "Bagaimana distribusi pesanan berdasarkan status pesanan?", "sql": "SELECT\n    sp.keterangan_status,\n    COUNT(DISTINCT p.pesanan_id) AS jumlah_pesanan,\n    SUM(dp.qty * dp.harga_satuan) AS total_nilai_pesanan\nFROM status_pesanan sp\nJOIN pesanan p\n    ON sp.status_id = p.status_id\nJOIN detail_pesanan dp\n    ON p.pesanan_id = dp.pesanan_id\nGROUP BY sp.keterangan_status\nORDER BY jumlah_pesanan DESC", "tujuan": "Tujuan: Mengetahui distribusi jumlah dan nilai pesanan berdasarkan statusnya untuk memantau proses transaksi.", "s": {"0": {"ms": 65.104, "ddl": [], "plan": ["Sort  (cost=7418.91..7418.93 rows=6 width=51) (actual time=64.925..64.930 rows=6 loops=1)", "  Sort Key: (count(DISTINCT p.pesanan_id)) DESC", "  Sort Method: quicksort  Memory: 25kB", "  Buffers: shared hit=786", "  ->  GroupAggregate  (cost=6668.76..7418.84 rows=6 width=51) (actual time=53.877..64.920 rows=6 loops=1)", "        Group Key: sp.keterangan_status", "        Buffers: shared hit=786", "        ->  Sort  (cost=6668.76..6793.76 rows=50000 width=26) (actual time=53.211..55.293 rows=50000 loops=1)", "              Sort Key: sp.keterangan_status, p.pesanan_id", "              Sort Method: quicksort  Memory: 3763kB", "              Buffers: shared hit=786", "              ->  Hash Join  (cost=1543.13..2766.35 rows=50000 width=26) (actual time=6.997..24.204 rows=50000 loops=1)", "                    Hash Cond: (p.status_id = sp.status_id)", "                    Buffers: shared hit=786", "                    ->  Hash Join  (cost=1542.00..2541.26 rows=50000 width=19) (actual time=6.984..19.081 rows=50000 loops=1)", "                          Hash Cond: (dp.pesanan_id = p.pesanan_id)", "                          Buffers: shared hit=785", "                          ->  Seq Scan on detail_pesanan dp  (cost=0.00..868.00 rows=50000 width=15) (actual time=0.001..2.439 rows=50000 loops=1)", "                                Buffers: shared hit=368", "                          ->  Hash  (cost=917.00..917.00 rows=50000 width=8) (actual time=6.949..6.949 rows=50000 loops=1)", "                                Buckets: 65536  Batches: 1  Memory Usage: 2466kB", "                                Buffers: shared hit=417", "                                ->  Seq Scan on pesanan p  (cost=0.00..917.00 rows=50000 width=8) (actual time=0.002..3.027 rows=50000 loops=1)", "                                      Buffers: shared hit=417", "                    ->  Hash  (cost=1.06..1.06 rows=6 width=15) (actual time=0.009..0.009 rows=6 loops=1)", "                          Buckets: 1024  Batches: 1  Memory Usage: 9kB", "                          Buffers: shared hit=1", "                          ->  Seq Scan on status_pesanan sp  (cost=0.00..1.06 rows=6 width=15) (actual time=0.004..0.005 rows=6 loops=1)", "                                Buffers: shared hit=1", "Planning:", "  Buffers: shared hit=10", "Planning Time: 0.198 ms", "Execution Time: 65.187 ms"]}, "1": {"ms": 67.042, "ddl": ["CREATE INDEX idx_q8_a ON pesanan(status_id)", "CREATE INDEX idx_q8_a2 ON detail_pesanan(pesanan_id)"], "plan": ["Sort  (cost=7418.91..7418.93 rows=6 width=51) (actual time=67.635..67.640 rows=6 loops=1)", "  Sort Key: (count(DISTINCT p.pesanan_id)) DESC", "  Sort Method: quicksort  Memory: 25kB", "  Buffers: shared hit=786", "  ->  GroupAggregate  (cost=6668.76..7418.84 rows=6 width=51) (actual time=56.267..67.628 rows=6 loops=1)", "        Group Key: sp.keterangan_status", "        Buffers: shared hit=786", "        ->  Sort  (cost=6668.76..6793.76 rows=50000 width=26) (actual time=55.581..57.776 rows=50000 loops=1)", "              Sort Key: sp.keterangan_status, p.pesanan_id", "              Sort Method: quicksort  Memory: 3763kB", "              Buffers: shared hit=786", "              ->  Hash Join  (cost=1543.13..2766.35 rows=50000 width=26) (actual time=7.256..24.919 rows=50000 loops=1)", "                    Hash Cond: (p.status_id = sp.status_id)", "                    Buffers: shared hit=786", "                    ->  Hash Join  (cost=1542.00..2541.26 rows=50000 width=19) (actual time=7.244..19.694 rows=50000 loops=1)", "                          Hash Cond: (dp.pesanan_id = p.pesanan_id)", "                          Buffers: shared hit=785", "                          ->  Seq Scan on detail_pesanan dp  (cost=0.00..868.00 rows=50000 width=15) (actual time=0.001..2.557 rows=50000 loops=1)", "                                Buffers: shared hit=368", "                          ->  Hash  (cost=917.00..917.00 rows=50000 width=8) (actual time=7.214..7.215 rows=50000 loops=1)", "                                Buckets: 65536  Batches: 1  Memory Usage: 2466kB", "                                Buffers: shared hit=417", "                                ->  Seq Scan on pesanan p  (cost=0.00..917.00 rows=50000 width=8) (actual time=0.002..3.171 rows=50000 loops=1)", "                                      Buffers: shared hit=417", "                    ->  Hash  (cost=1.06..1.06 rows=6 width=15) (actual time=0.008..0.009 rows=6 loops=1)", "                          Buckets: 1024  Batches: 1  Memory Usage: 9kB", "                          Buffers: shared hit=1", "                          ->  Seq Scan on status_pesanan sp  (cost=0.00..1.06 rows=6 width=15) (actual time=0.004..0.005 rows=6 loops=1)", "                                Buffers: shared hit=1", "Planning:", "  Buffers: shared hit=16", "Planning Time: 0.227 ms", "Execution Time: 67.870 ms"]}, "2": {"ms": 66.181, "ddl": ["CREATE INDEX idx_q8_b ON pesanan(status_id, pesanan_id)", "CREATE INDEX idx_q8_c ON detail_pesanan(pesanan_id) INCLUDE (qty, harga_satuan)"], "plan": ["Sort  (cost=7405.10..7405.12 rows=6 width=51) (actual time=66.189..66.195 rows=6 loops=1)", "  Sort Key: (count(DISTINCT p.pesanan_id)) DESC", "  Sort Method: quicksort  Memory: 25kB", "  Buffers: shared hit=508", "  ->  GroupAggregate  (cost=6654.95..7405.03 rows=6 width=51) (actual time=55.127..66.183 rows=6 loops=1)", "        Group Key: sp.keterangan_status", "        Buffers: shared hit=508", "        ->  Sort  (cost=6654.95..6779.95 rows=50000 width=26) (actual time=54.438..56.490 rows=50000 loops=1)", "              Sort Key: sp.keterangan_status, p.pesanan_id", "              Sort Method: quicksort  Memory: 3763kB", "              Buffers: shared hit=508", "              ->  Hash Join  (cost=1529.33..2752.54 rows=50000 width=26) (actual time=7.274..25.583 rows=50000 loops=1)", "                    Hash Cond: (p.status_id = sp.status_id)", "                    Buffers: shared hit=508", "                    ->  Hash Join  (cost=1528.19..2527.45 rows=50000 width=19) (actual time=7.257..20.550 rows=50000 loops=1)", "                          Hash Cond: (dp.pesanan_id = p.pesanan_id)", "                          Buffers: shared hit=507", "                          ->  Seq Scan on detail_pesanan dp  (cost=0.00..868.00 rows=50000 width=15) (actual time=0.002..2.532 rows=50000 loops=1)", "                                Buffers: shared hit=368", "                          ->  Hash  (cost=903.19..903.19 rows=50000 width=8) (actual time=7.210..7.211 rows=50000 loops=1)", "                                Buckets: 65536  Batches: 1  Memory Usage: 2466kB", "                                Buffers: shared hit=139", "                                ->  Index Only Scan using idx_q8_b on pesanan p  (cost=0.29..903.19 rows=50000 width=8) (actual time=0.010..3.522 rows=50000 loops=1)", "                                      Heap Fetches: 0", "                                      Buffers: shared hit=139", "                    ->  Hash  (cost=1.06..1.06 rows=6 width=15) (actual time=0.012..0.013 rows=6 loops=1)", "                          Buckets: 1024  Batches: 1  Memory Usage: 9kB", "                          Buffers: shared hit=1", "                          ->  Seq Scan on status_pesanan sp  (cost=0.00..1.06 rows=6 width=15) (actual time=0.007..0.008 rows=6 loops=1)", "                                Buffers: shared hit=1", "Planning:", "  Buffers: shared hit=16", "Planning Time: 0.269 ms", "Execution Time: 66.499 ms"]}}}, {"no": 9, "judul": "Ekspedisi mana yang paling banyak digunakan untuk pengiriman?", "sql": "SELECT\n    e.nama_ekspedisi,\n    COUNT(pg.pengiriman_id) AS jumlah_pengiriman,\n    COUNT(DISTINCT p.pesanan_id) AS jumlah_pesanan\nFROM ekspedisi e\nJOIN pengiriman pg\n    ON e.ekspedisi_id = pg.ekspedisi_id\nJOIN pesanan p\n    ON pg.pesanan_id = p.pesanan_id\nGROUP BY e.nama_ekspedisi\nORDER BY jumlah_pengiriman DESC", "tujuan": "Tujuan: Mengidentifikasi ekspedisi yang paling banyak digunakan untuk mengevaluasi preferensi layanan pengiriman.", "s": {"0": {"ms": 62.947, "ddl": [], "plan": ["Sort  (cost=7237.09..7237.10 rows=6 width=26) (actual time=62.940..62.944 rows=6 loops=1)", "  Sort Key: (count(pg.pengiriman_id)) DESC", "  Sort Method: quicksort  Memory: 25kB", "  Buffers: shared hit=590", "  ->  GroupAggregate  (cost=6736.95..7237.01 rows=6 width=26) (actual time=58.216..62.934 rows=6 loops=1)", "        Group Key: e.nama_ekspedisi", "        Buffers: shared hit=590", "        ->  Sort  (cost=6736.95..6861.95 rows=50000 width=18) (actual time=57.239..59.227 rows=50000 loops=1)", "              Sort Key: e.nama_ekspedisi, p.pesanan_id", "              Sort Method: quicksort  Memory: 3632kB", "              Buffers: shared hit=590", "              ->  Hash Join  (cost=1529.32..2834.54 rows=50000 width=18) (actual time=6.645..24.634 rows=50000 loops=1)", "                    Hash Cond: (pg.pesanan_id = p.pesanan_id)", "                    Buffers: shared hit=590", "                    ->  Hash Join  (cost=1.14..1175.09 rows=50000 width=18) (actual time=0.017..8.937 rows=50000 loops=1)", "                          Hash Cond: (pg.ekspedisi_id = e.ekspedisi_id)", "                          Buffers: shared hit=451", "                          ->  Seq Scan on pengiriman pg  (cost=0.00..950.00 rows=50000 width=12) (actual time=0.005..2.621 rows=50000 loops=1)", "                                Buffers: shared hit=450", "                          ->  Hash  (cost=1.06..1.06 rows=6 width=14) (actual time=0.007..0.008 rows=6 loops=1)", "                                Buckets: 1024  Batches: 1  Memory Usage: 9kB", "                                Buffers: shared hit=1", "                                ->  Seq Scan on ekspedisi e  (cost=0.00..1.06 rows=6 width=14) (actual time=0.003..0.004 rows=6 loops=1)", "                                      Buffers: shared hit=1", "                    ->  Hash  (cost=903.19..903.19 rows=50000 width=4) (actual time=6.574..6.574 rows=50000 loops=1)", "                          Buckets: 65536  Batches: 1  Memory Usage: 2270kB", "                          Buffers: shared hit=139", "                          ->  Index Only Scan using pesanan_pkey on pesanan p  (cost=0.29..903.19 rows=50000 width=4) (actual time=0.007..3.207 rows=50000 loops=1)", "                                Heap Fetches: 0", "                                Buffers: shared hit=139", "Planning:", "  Buffers: shared hit=10", "Planning Time: 0.234 ms", "Execution Time: 63.176 ms"]}, "1": {"ms": 64.229, "ddl": ["CREATE INDEX idx_q9_a ON pengiriman(ekspedisi_id)"], "plan": ["Sort  (cost=7237.09..7237.10 rows=6 width=26) (actual time=64.401..64.407 rows=6 loops=1)", "  Sort Key: (count(pg.pengiriman_id)) DESC", "  Sort Method: quicksort  Memory: 25kB", "  Buffers: shared hit=590", "  ->  GroupAggregate  (cost=6736.95..7237.01 rows=6 width=26) (actual time=59.569..64.395 rows=6 loops=1)", "        Group Key: e.nama_ekspedisi", "        Buffers: shared hit=590", "        ->  Sort  (cost=6736.95..6861.95 rows=50000 width=18) (actual time=58.578..60.582 rows=50000 loops=1)", "              Sort Key: e.nama_ekspedisi, p.pesanan_id", "              Sort Method: quicksort  Memory: 3632kB", "              Buffers: shared hit=590", "              ->  Hash Join  (cost=1529.32..2834.54 rows=50000 width=18) (actual time=6.937..25.403 rows=50000 loops=1)", "                    Hash Cond: (pg.pesanan_id = p.pesanan_id)", "                    Buffers: shared hit=590", "                    ->  Hash Join  (cost=1.14..1175.09 rows=50000 width=18) (actual time=0.016..9.064 rows=50000 loops=1)", "                          Hash Cond: (pg.ekspedisi_id = e.ekspedisi_id)", "                          Buffers: shared hit=451", "                          ->  Seq Scan on pengiriman pg  (cost=0.00..950.00 rows=50000 width=12) (actual time=0.005..2.622 rows=50000 loops=1)", "                                Buffers: shared hit=450", "                          ->  Hash  (cost=1.06..1.06 rows=6 width=14) (actual time=0.008..0.009 rows=6 loops=1)", "                                Buckets: 1024  Batches: 1  Memory Usage: 9kB", "                                Buffers: shared hit=1", "                                ->  Seq Scan on ekspedisi e  (cost=0.00..1.06 rows=6 width=14) (actual time=0.004..0.005 rows=6 loops=1)", "                                      Buffers: shared hit=1", "                    ->  Hash  (cost=903.19..903.19 rows=50000 width=4) (actual time=6.868..6.869 rows=50000 loops=1)", "                          Buckets: 65536  Batches: 1  Memory Usage: 2270kB", "                          Buffers: shared hit=139", "                          ->  Index Only Scan using pesanan_pkey on pesanan p  (cost=0.29..903.19 rows=50000 width=4) (actual time=0.008..3.353 rows=50000 loops=1)", "                                Heap Fetches: 0", "                                Buffers: shared hit=139", "Planning:", "  Buffers: shared hit=10", "Planning Time: 0.235 ms", "Execution Time: 64.700 ms"]}, "2": {"ms": 61.696, "ddl": ["CREATE INDEX idx_q9_b ON pengiriman(ekspedisi_id, pesanan_id) INCLUDE (pengiriman_id)"], "plan": ["Sort  (cost=7237.09..7237.10 rows=6 width=26) (actual time=61.202..61.206 rows=6 loops=1)", "  Sort Key: (count(pg.pengiriman_id)) DESC", "  Sort Method: quicksort  Memory: 25kB", "  Buffers: shared hit=590", "  ->  GroupAggregate  (cost=6736.95..7237.01 rows=6 width=26) (actual time=56.440..61.197 rows=6 loops=1)", "        Group Key: e.nama_ekspedisi", "        Buffers: shared hit=590", "        ->  Sort  (cost=6736.95..6861.95 rows=50000 width=18) (actual time=55.469..57.410 rows=50000 loops=1)", "              Sort Key: e.nama_ekspedisi, p.pesanan_id", "              Sort Method: quicksort  Memory: 3632kB", "              Buffers: shared hit=590", "              ->  Hash Join  (cost=1529.32..2834.54 rows=50000 width=18) (actual time=6.705..22.984 rows=50000 loops=1)", "                    Hash Cond: (pg.pesanan_id = p.pesanan_id)", "                    Buffers: shared hit=590", "                    ->  Hash Join  (cost=1.14..1175.09 rows=50000 width=18) (actual time=0.012..8.972 rows=50000 loops=1)", "                          Hash Cond: (pg.ekspedisi_id = e.ekspedisi_id)", "                          Buffers: shared hit=451", "                          ->  Seq Scan on pengiriman pg  (cost=0.00..950.00 rows=50000 width=12) (actual time=0.003..2.551 rows=50000 loops=1)", "                                Buffers: shared hit=450", "                          ->  Hash  (cost=1.06..1.06 rows=6 width=14) (actual time=0.006..0.007 rows=6 loops=1)", "                                Buckets: 1024  Batches: 1  Memory Usage: 9kB", "                                Buffers: shared hit=1", "                                ->  Seq Scan on ekspedisi e  (cost=0.00..1.06 rows=6 width=14) (actual time=0.003..0.003 rows=6 loops=1)", "                                      Buffers: shared hit=1", "                    ->  Hash  (cost=903.19..903.19 rows=50000 width=4) (actual time=6.668..6.668 rows=50000 loops=1)", "                          Buckets: 65536  Batches: 1  Memory Usage: 2270kB", "                          Buffers: shared hit=139", "                          ->  Index Only Scan using pesanan_pkey on pesanan p  (cost=0.29..903.19 rows=50000 width=4) (actual time=0.008..3.214 rows=50000 loops=1)", "                                Heap Fetches: 0", "                                Buffers: shared hit=139", "Planning:", "  Buffers: shared hit=10", "Planning Time: 0.218 ms", "Execution Time: 61.417 ms"]}}}, {"no": 10, "judul": "Bagaimana perbandingan jumlah dan nominal pembayaran berdasarkan status pembayaran?", "sql": "SELECT\n    pb.status_pembayaran,\n    COUNT(pb.pembayaran_id) AS jumlah_pembayaran,\n    SUM(pb.jumlah_bayar) AS total_nominal_pembayaran\nFROM pembayaran pb\nJOIN pesanan p\n    ON pb.pesanan_id = p.pesanan_id\nJOIN platform pl\n    ON p.platform_id = pl.platform_id\nGROUP BY pb.status_pembayaran\nORDER BY total_nominal_pembayaran DESC", "tujuan": "Tujuan: Mengetahui perbandingan jumlah dan nominal pembayaran berdasarkan statusnya untuk memantau kelancaran transaksi pembayaran.", "s": {"0": {"ms": 29.046, "ddl": [], "plan": ["Sort  (cost=3165.44..3165.45 rows=4 width=46) (actual time=29.422..29.424 rows=4 loops=1)", "  Sort Key: (sum(pb.jumlah_bayar)) DESC", "  Sort Method: quicksort  Memory: 25kB", "  Buffers: shared hit=810", "  ->  HashAggregate  (cost=3165.35..3165.40 rows=4 width=46) (actual time=29.414..29.417 rows=4 loops=1)", "        Group Key: pb.status_pembayaran", "        Batches: 1  Memory Usage: 24kB", "        Buffers: shared hit=810", "        ->  Hash Join  (cost=1543.13..2790.35 rows=50000 width=16) (actual time=7.020..23.079 rows=50000 loops=1)", "              Hash Cond: (p.platform_id = pl.platform_id)", "              Buffers: shared hit=810", "              ->  Hash Join  (cost=1542.00..2565.26 rows=50000 width=20) (actual time=7.014..17.725 rows=50000 loops=1)", "                    Hash Cond: (pb.pesanan_id = p.pesanan_id)", "                    Buffers: shared hit=809", "                    ->  Seq Scan on pembayaran pb  (cost=0.00..892.00 rows=50000 width=20) (actual time=0.003..2.448 rows=50000 loops=1)", "                          Buffers: shared hit=392", "                    ->  Hash  (cost=917.00..917.00 rows=50000 width=8) (actual time=6.995..6.995 rows=50000 loops=1)", "                          Buckets: 65536  Batches: 1  Memory Usage: 2466kB", "                          Buffers: shared hit=417", "                          ->  Seq Scan on pesanan p  (cost=0.00..917.00 rows=50000 width=8) (actual time=0.002..3.103 rows=50000 loops=1)", "                                Buffers: shared hit=417", "              ->  Hash  (cost=1.06..1.06 rows=6 width=4) (actual time=0.004..0.005 rows=6 loops=1)", "                    Buckets: 1024  Batches: 1  Memory Usage: 9kB", "                    Buffers: shared hit=1", "                    ->  Seq Scan on platform pl  (cost=0.00..1.06 rows=6 width=4) (actual time=0.002..0.003 rows=6 loops=1)", "                          Buffers: shared hit=1", "Planning:", "  Buffers: shared hit=10", "Planning Time: 0.141 ms", "Execution Time: 29.451 ms"]}, "1": {"ms": 28.701, "ddl": ["CREATE INDEX idx_q10_a ON pembayaran(pesanan_id)"], "plan": ["Sort  (cost=3165.44..3165.45 rows=4 width=46) (actual time=28.665..28.669 rows=4 loops=1)", "  Sort Key: (sum(pb.jumlah_bayar)) DESC", "  Sort Method: quicksort  Memory: 25kB", "  Buffers: shared hit=810", "  ->  HashAggregate  (cost=3165.35..3165.40 rows=4 width=46) (actual time=28.655..28.660 rows=4 loops=1)", "        Group Key: pb.status_pembayaran", "        Batches: 1  Memory Usage: 24kB", "        Buffers: shared hit=810", "        ->  Hash Join  (cost=1543.13..2790.35 rows=50000 width=16) (actual time=6.804..22.222 rows=50000 loops=1)", "              Hash Cond: (p.platform_id = pl.platform_id)", "              Buffers: shared hit=810", "              ->  Hash Join  (cost=1542.00..2565.26 rows=50000 width=20) (actual time=6.797..17.339 rows=50000 loops=1)", "                    Hash Cond: (pb.pesanan_id = p.pesanan_id)", "                    Buffers: shared hit=809", "                    ->  Seq Scan on pembayaran pb  (cost=0.00..892.00 rows=50000 width=20) (actual time=0.001..2.428 rows=50000 loops=1)", "                          Buffers: shared hit=392", "                    ->  Hash  (cost=917.00..917.00 rows=50000 width=8) (actual time=6.780..6.781 rows=50000 loops=1)", "                          Buckets: 65536  Batches: 1  Memory Usage: 2466kB", "                          Buffers: shared hit=417", "                          ->  Seq Scan on pesanan p  (cost=0.00..917.00 rows=50000 width=8) (actual time=0.002..2.981 rows=50000 loops=1)", "                                Buffers: shared hit=417", "              ->  Hash  (cost=1.06..1.06 rows=6 width=4) (actual time=0.005..0.005 rows=6 loops=1)", "                    Buckets: 1024  Batches: 1  Memory Usage: 9kB", "                    Buffers: shared hit=1", "                    ->  Seq Scan on platform pl  (cost=0.00..1.06 rows=6 width=4) (actual time=0.003..0.003 rows=6 loops=1)", "                          Buffers: shared hit=1", "Planning:", "  Buffers: shared hit=16", "Planning Time: 0.183 ms", "Execution Time: 28.701 ms"]}, "2": {"ms": 30.568, "ddl": ["CREATE INDEX idx_q10_b ON pembayaran(status_pembayaran, pesanan_id) INCLUDE (jumlah_bayar, pembayaran_id)"], "plan": ["Sort  (cost=3165.44..3165.45 rows=4 width=46) (actual time=30.523..30.528 rows=4 loops=1)", "  Sort Key: (sum(pb.jumlah_bayar)) DESC", "  Sort Method: quicksort  Memory: 25kB", "  Buffers: shared hit=810", "  ->  HashAggregate  (cost=3165.35..3165.40 rows=4 width=46) (actual time=30.512..30.517 rows=4 loops=1)", "        Group Key: pb.status_pembayaran", "        Batches: 1  Memory Usage: 24kB", "        Buffers: shared hit=810", "        ->  Hash Join  (cost=1543.13..2790.35 rows=50000 width=16) (actual time=7.098..24.147 rows=50000 loops=1)", "              Hash Cond: (p.platform_id = pl.platform_id)", "              Buffers: shared hit=810", "              ->  Hash Join  (cost=1542.00..2565.26 rows=50000 width=20) (actual time=7.089..19.251 rows=50000 loops=1)", "                    Hash Cond: (pb.pesanan_id = p.pesanan_id)", "                    Buffers: shared hit=809", "                    ->  Seq Scan on pembayaran pb  (cost=0.00..892.00 rows=50000 width=20) (actual time=0.001..2.514 rows=50000 loops=1)", "                          Buffers: shared hit=392", "                    ->  Hash  (cost=917.00..917.00 rows=50000 width=8) (actual time=7.065..7.066 rows=50000 loops=1)", "                          Buckets: 65536  Batches: 1  Memory Usage: 2466kB", "                          Buffers: shared hit=417", "                          ->  Seq Scan on pesanan p  (cost=0.00..917.00 rows=50000 width=8) (actual time=0.003..3.011 rows=50000 loops=1)", "                                Buffers: shared hit=417", "              ->  Hash  (cost=1.06..1.06 rows=6 width=4) (actual time=0.006..0.007 rows=6 loops=1)", "                    Buckets: 1024  Batches: 1  Memory Usage: 9kB", "                    Buffers: shared hit=1", "                    ->  Seq Scan on platform pl  (cost=0.00..1.06 rows=6 width=4) (actual time=0.003..0.004 rows=6 loops=1)", "                          Buffers: shared hit=1", "Planning:", "  Buffers: shared hit=10", "Planning Time: 0.243 ms", "Execution Time: 30.568 ms"]}}}], "rows": {"pesanan": 50000, "detail": 50000}};
+</script>
+<script>
+/* Seera.co Analytics Dashboard — vanilla JS + Chart.js */
+(() => {
+'use strict';
+const D = window.SEERA, R = D.res, K = D.kpi;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const obj = n => R[n].rows.map(r => Object.fromEntries(R[n].cols.map((c, i) => [c, r[i]])));
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ---------- format ---------- */
+const nf = new Intl.NumberFormat('id-ID'), f1 = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 }), f2 = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 });
+const rp = v => 'Rp ' + nf.format(Math.round(v));
+const rpS = v => { const a = Math.abs(v); return (v < 0 ? '−' : '') + (a >= 1e9 ? 'Rp ' + f2.format(a / 1e9) + ' M' : a >= 1e6 ? 'Rp ' + f1.format(a / 1e6) + ' jt' : a >= 1e3 ? 'Rp ' + f1.format(a / 1e3) + ' rb' : 'Rp ' + Math.round(a)); };
+const pct = (v, d = 1) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: d }).format(v) + '%';
+const BL = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const sum = (a, f = x => x) => a.reduce((s, x) => s + f(x), 0);
+const PAL = () => ['--c1', '--c2', '--c3', '--c4', '--c5', '--c6', '--c7'].map(css);
+const alpha = (hex, a) => { const h = hex.replace('#', ''); const n = parseInt(h.length === 3 ? h.split('').map(x => x + x).join('') : h, 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
+
+/* ---------- data prep ---------- */
+const months = obj(1).map(r => { const y = +r.bulan.slice(0, 4), m = +r.bulan.slice(5, 7) - 1; return { y, m, label: BL[m] + ' ' + String(y).slice(2), full: BL[m] + ' ' + y, omzet: r.omzet_penjualan, pesanan: r.jumlah_pesanan, aov: r.omzet_penjualan / r.jumlah_pesanan }; });
+const YEARS = [...new Set(months.map(m => m.y))];
+const catOf = name => { const w = name.split(' ')[0]; return w === 'Bros' ? 'Aksesoris' : w; };
+const labaMap = Object.fromEntries(obj(5).map(r => [r.kode_produk, r.total_keuntungan_kotor]));
+const products = obj(2).map(r => ({ kode: r.kode_produk, nama: r.nama_produk, kat: catOf(r.nama_produk), unit: r.total_produk_terjual, omzet: r.total_omzet, laba: labaMap[r.kode_produk] || 0 })).map(p => ({ ...p, margin: p.omzet ? p.laba / p.omzet * 100 : 0 }));
+const cats = obj(3), plats = obj(4), custs = obj(6), cities = obj(7).map(c => ({ ...c, ratio: c.jumlah_pesanan / c.jumlah_pelanggan })), stats = obj(8), exps = obj(9), pays = obj(10);
+const CAT_NAMES = cats.map(c => c.nama_kategori);
+const catColor = k => PAL()[Math.max(0, CAT_NAMES.indexOf(k)) % 7];
+const STATUS_ORDER = ['Menunggu Pembayaran', 'Diproses', 'Dikirim', 'Selesai', 'Dibatalkan', 'Dikembalikan'];
+const STATUS_COLOR = { 'Menunggu Pembayaran': '--c4', 'Diproses': '--c5', 'Dikirim': '--c2', 'Selesai': '--c3', 'Dibatalkan': '--c6', 'Dikembalikan': '--c7' };
+const PAY_COLOR = { Lunas: '--c3', Menunggu: '--c4', Dibatalkan: '--c6', Refund: '--c7' };
+
+/* benchmark recommendation (same rule as laporan: perbaikan >= 10%) */
+const REC = {};
+D.bench.forEach(b => { const a = b.s['0'].ms, x1 = b.s['1'].ms, x2 = b.s['2'].ms, best = x1 < x2 ? '1' : '2', bm = Math.min(x1, x2), gain = (a - bm) / a * 100; REC[b.no] = { best, bm, gain, ok: gain >= 10 }; });
+const dp = (a, b) => (a - b) / a * 100;
+
+/* ---------- state ---------- */
+const S = { page: 'ringkasan', year: 'all', metric: 'omzet', type: 'line', ma: true, pm: 'omzet', topN: 10, q: '', sortK: 'omzet', sortD: -1, city: 'jumlah_pesanan', pay: 'jumlah_pembayaran', bench: 'ms', mQ: 1, mS: '0', mTab: 'sql' };
+const CH = {};
+const dirty = new Set();
+
+/* ---------- Chart.js defaults ---------- */
+function themeChart() {
+  if (!window.Chart) return;
+  Chart.defaults.font.family = '"Plus Jakarta Sans",system-ui,sans-serif';
+  Chart.defaults.font.size = 12;
+  Chart.defaults.color = css('--ink2');
+  Chart.defaults.borderColor = css('--line');
+  Chart.defaults.maintainAspectRatio = false;
+  Chart.defaults.animation.duration = 700;
+  Chart.defaults.elements.line.cubicInterpolationMode = 'monotone';
+  Chart.defaults.plugins.legend.labels.usePointStyle = true;
+  Chart.defaults.plugins.legend.labels.boxWidth = 8;
+  const tp = Chart.defaults.plugins.tooltip;
+  Object.assign(tp, { backgroundColor: css('--ink'), titleColor: css('--bg'), bodyColor: css('--bg'), padding: 11, cornerRadius: 10, boxPadding: 4, titleFont: { weight: '700' }, usePointStyle: true });
+}
+function mk(id, cfg) { if (!window.Chart) return; if (CH[id]) CH[id].destroy(); const el = document.getElementById(id); if (!el) return; CH[id] = new Chart(el, cfg); return CH[id]; }
+const axisRp = { ticks: { callback: v => rpS(v).replace('Rp ', '') } };
+const noGridX = { grid: { display: false } };
+
+/* ---------- counter animation ---------- */
+function countUp(el, to, fmt, dur = 1100) {
+  const t0 = performance.now();
+  const step = t => { const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = fmt(to * e); if (p < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function spark(vals, color) {
+  const w = 90, h = 34, mx = Math.max(...vals), mn = Math.min(...vals), X = i => i * w / (vals.length - 1), Y = v => h - 3 - (v - mn) / (mx - mn || 1) * (h - 6);
+  const d = vals.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ');
+  return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${d} L${w} ${h} L0 ${h}Z" fill="${color}" opacity=".12"/><path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/></svg>`;
+}
+function kpiCards(el, items) {
+  el.innerHTML = items.map((k, i) => `<div class="kpi" style="--kc:${k.c}"><div class="l"><i>${k.i}</i>${k.l}</div><div class="v" data-k="${i}">0</div><div class="n">${k.n}</div>${k.sp ? spark(k.sp, k.c) : ''}</div>`).join('');
+  items.forEach((k, i) => { const v = el.querySelector(`[data-k="${i}"]`); if (typeof k.v === 'number') countUp(v, k.v, k.f); else v.textContent = k.v; });
+}
+const delta = (cur, prev, lbl) => { if (!prev) return ''; const d = (cur - prev) / prev * 100, c = d > .5 ? 'up' : d < -.5 ? 'down' : 'flat'; return `<span class="delta ${c}">${d > 0 ? '▲' : d < 0 ? '▼' : '■'} ${pct(Math.abs(d))}</span>${lbl}`; };
+
+/* =====================================================================
+   PAGE 1 — RINGKASAN
+   ===================================================================== */
+function pRingkasan() {
+  const P = PAL();
+  kpiCards($('#kpis'), [
+    { l: 'Total omzet', i: '₨', v: K.omzet, f: rpS, n: rp(K.omzet), c: P[0], sp: months.map(m => m.omzet) },
+    { l: 'Laba kotor', i: '◆', v: K.laba, f: rpS, n: 'Margin kotor ' + pct(K.margin * 100), c: P[2], sp: months.map(m => m.omzet * K.margin) },
+    { l: 'Jumlah pesanan', i: '🛍', v: K.pesanan, f: v => nf.format(Math.round(v)), n: nf.format(K.unit) + ' unit terjual', c: P[1], sp: months.map(m => m.pesanan) },
+    { l: 'Pelanggan aktif', i: '☺', v: K.pelanggan, f: v => nf.format(Math.round(v)), n: 'AOV ' + rpS(K.aov) + ' / pesanan', c: P[3] },
+  ]);
+  const c1 = P[0];
+  mk('ovTrend', {
+    type: 'line',
+    data: { labels: months.map(m => m.label), datasets: [{ label: 'Omzet', data: months.map(m => m.omzet), borderColor: c1, borderWidth: 2.5, tension: .35, fill: true, pointRadius: 0, pointHoverRadius: 6, pointHoverBackgroundColor: c1, backgroundColor: ctx => { const { chart } = ctx, { ctx: g, chartArea: a } = chart; if (!a) return alpha(c1, .15); const gr = g.createLinearGradient(0, a.top, 0, a.bottom); gr.addColorStop(0, alpha(c1, .35)); gr.addColorStop(1, alpha(c1, 0)); return gr; } }] },
+    options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: false }, tooltip: { callbacks: { title: i => months[i[0].dataIndex].full, label: i => ' Omzet ' + rp(i.raw), afterLabel: i => ' ' + nf.format(months[i.dataIndex].pesanan) + ' pesanan' } } }, scales: { x: { ...noGridX, ticks: { maxTicksLimit: 12 } }, y: { ...axisRp, suggestedMin: Math.min(...months.map(m => m.omzet)) * .9 } } }
+  });
+  doughnut('ovPlat', plats.map(p => p.nama_platform), plats.map(p => p.total_omzet), P, v => rpS(v), 'Omzet');
+  const st = STATUS_ORDER.map(s => stats.find(x => x.keterangan_status === s)).filter(Boolean);
+  doughnut('ovStatus', st.map(s => s.keterangan_status), st.map(s => s.jumlah_pesanan), st.map(s => css(STATUS_COLOR[s.keterangan_status])), v => nf.format(v) + ' pesanan', 'Pesanan');
+  const top = [...products].sort((a, b) => b.omzet - a.omzet).slice(0, 5), mx = top[0].omzet;
+  $('#ovTop').innerHTML = top.map(p => `<li><div><div class="nm">${esc(p.nama)}</div><div class="sb">${p.kode} · ${nf.format(p.unit)} unit</div><div class="bar" style="width:${p.omzet / mx * 100}%"></div></div><span class="vl">${rpS(p.omzet)}</span></li>`).join('');
+  insights();
+}
+function doughnut(id, labels, data, colors, fmt, nm) {
+  const tot = sum(data);
+  mk(id, {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data, backgroundColor: colors, borderColor: css('--surface'), borderWidth: 3, hoverOffset: 10, label: nm }] },
+    options: { cutout: '66%', plugins: { legend: { position: 'right', labels: { font: { size: 11 } } }, tooltip: { callbacks: { label: i => ` ${i.label}: ${fmt(i.raw)} (${pct(i.raw / tot * 100)})` } } } },
+    plugins: [centerText(() => { const ch = CH[id]; if (!ch) return ['', '']; const vis = ch.data.datasets[0].data.filter((_, i) => ch.getDataVisibility(i)); return [fmt(sum(vis)).replace(' pesanan', ''), 'total ' + nm.toLowerCase()]; })]
+  });
+}
+function centerText(get) {
+  return { id: 'center', afterDraw(ch) { const { ctx, chartArea: a } = ch; if (!a) return; const [t, s] = get(); const x = (a.left + a.right) / 2, y = (a.top + a.bottom) / 2; ctx.save(); ctx.textAlign = 'center'; ctx.fillStyle = css('--ink'); ctx.font = '800 17px "Plus Jakarta Sans",sans-serif'; ctx.fillText(t, x, y + 2); ctx.fillStyle = css('--ink2'); ctx.font = '500 11px "Plus Jakarta Sans",sans-serif'; ctx.fillText(s, x, y + 19); ctx.restore(); } };
+}
+function insights() {
+  const best = months.reduce((a, m) => m.omzet > a.omzet ? m : a), low = months.reduce((a, m) => m.omzet < a.omzet ? m : a);
+  const avg = sum(months, m => m.omzet) / months.length, spread = (best.omzet - low.omzet) / avg * 100;
+  const tp = plats[0], tpS = tp.total_omzet / sum(plats, p => p.total_omzet) * 100, lp = plats[plats.length - 1];
+  const tprod = [...products].sort((a, b) => b.omzet - a.omzet)[0];
+  const tc = cities[0];
+  const fail = stats.filter(s => ['Dibatalkan', 'Dikembalikan'].includes(s.keterangan_status)), failN = sum(fail, s => s.jumlah_pesanan), failV = sum(fail, s => s.total_nilai_pesanan);
+  const topQ = D.bench.reduce((a, b) => REC[b.no].gain > REC[a.no].gain ? b : a);
+  const L = [
+    ['📈', `Omzet <b>stabil</b> di kisaran ${rpS(avg)}/bulan; puncak <b>${best.full}</b> (${rpS(best.omzet)}), selisih tertinggi–terendah hanya ${pct(spread)}.`],
+    ['🏆', `<b>${tp.nama_platform}</b> memimpin dengan ${pct(tpS)} omzet — tapi beda dengan ${lp.nama_platform} tipis, jadi semua kanal sama penting.`],
+    ['👗', `Produk terlaris <b>${esc(tprod.nama)}</b> (${tprod.kode}) menghasilkan ${rpS(tprod.omzet)}.`],
+    ['📍', `<b>${tc.kota}</b> jadi kota dengan pesanan terbanyak (${nf.format(tc.jumlah_pesanan)} pesanan dari ${nf.format(tc.jumlah_pelanggan)} pelanggan).`],
+    ['⚠️', `${pct(failN / K.pesanan * 100)} pesanan batal/dikembalikan — potensi omzet hilang <b>${rpS(failV)}</b>.`],
+    ['⚡', `Covering index memangkas Q${topQ.no} hingga <b>${pct(REC[topQ.no].gain)}</b> lebih cepat.`],
+  ];
+  $('#insights').innerHTML = L.map(([i, t]) => `<li><i>${i}</i><span>${t}</span></li>`).join('');
+}
+
+/* =====================================================================
+   PAGE 2 — PENJUALAN
+   ===================================================================== */
+const MET = { omzet: { l: 'Omzet', f: rpS, full: rp }, pesanan: { l: 'Pesanan', f: v => nf.format(Math.round(v)), full: v => nf.format(Math.round(v)) + ' pesanan' }, aov: { l: 'Rata-rata/pesanan', f: rpS, full: rp } };
+function pPenjualan() {
+  const P = PAL(), sel = S.year === 'all' ? months : months.filter(m => m.y === +S.year);
+  /* KPI with comparison */
+  let prev = null, lbl = '';
+  if (S.year === 'all') { const n = months.length; const a = months.slice(n - 12), b = months.slice(n - 24, n - 12); prev = { o: sum(b, m => m.omzet), p: sum(b, m => m.pesanan) }; lbl = ' 12 bln terakhir vs 12 bln sebelumnya'; var cur = { o: sum(a, m => m.omzet), p: sum(a, m => m.pesanan) }; }
+  else { const ms = sel.map(m => m.m), pv = months.filter(m => m.y === +S.year - 1 && ms.includes(m.m)); if (pv.length === sel.length) { prev = { o: sum(pv, m => m.omzet), p: sum(pv, m => m.pesanan) }; lbl = ' vs periode sama ' + (S.year - 1); } var cur = { o: sum(sel, m => m.omzet), p: sum(sel, m => m.pesanan) }; }
+  const to = sum(sel, m => m.omzet), tpz = sum(sel, m => m.pesanan), per = sel.length ? `${sel[0].full} – ${sel[sel.length - 1].full}` : '';
+  kpiCards($('#salesKpi'), [
+    { l: 'Omzet periode', i: '₨', v: to, f: rpS, n: prev ? delta(cur.o, prev.o, lbl) : per, c: P[0], sp: sel.map(m => m.omzet) },
+    { l: 'Pesanan periode', i: '🛍', v: tpz, f: v => nf.format(Math.round(v)), n: prev ? delta(cur.p, prev.p, lbl) : per, c: P[1], sp: sel.map(m => m.pesanan) },
+    { l: 'Rata-rata per pesanan', i: '⌀', v: to / tpz, f: rpS, n: prev ? delta(cur.o / cur.p, prev.o / prev.p, lbl) : per, c: P[2], sp: sel.map(m => m.aov) },
+  ]);
+  const vals = sel.map(m => m[S.metric]), mx = sel[vals.indexOf(Math.max(...vals))], mn = sel[vals.indexOf(Math.min(...vals))];
+  $('#trendNote').innerHTML = `${per} · tertinggi <b>${mx.full}</b> (${MET[S.metric].f(mx[S.metric])}), terendah <b>${mn.full}</b> (${MET[S.metric].f(mn[S.metric])})`;
+  const ma = vals.map((_, i) => i < 2 ? null : (vals[i] + vals[i - 1] + vals[i - 2]) / 3);
+  const c = S.metric === 'omzet' ? P[0] : S.metric === 'pesanan' ? P[1] : P[2];
+  const ds = [{ type: S.type, label: MET[S.metric].l, data: vals, borderColor: c, backgroundColor: S.type === 'bar' ? sel.map(m => m === mx ? c : alpha(c, .55)) : alpha(c, .12), fill: S.type === 'line', tension: .35, borderWidth: S.type === 'line' ? 2.5 : 0, borderRadius: 6, pointRadius: S.type === 'line' ? 3 : 0, pointHoverRadius: 7, pointBackgroundColor: c, order: 2 }];
+  if (S.ma) ds.push({ type: 'line', label: 'Rata-rata bergerak 3 bln', data: ma, borderColor: css('--ink2'), borderDash: [6, 5], borderWidth: 1.6, pointRadius: 0, tension: .3, fill: false, order: 1 });
+  const lo = Math.min(...vals);
+  mk('trend', { data: { labels: sel.map(m => m.label), datasets: ds }, options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: S.ma, position: 'top', align: 'end' }, tooltip: { callbacks: { title: i => sel[i[0].dataIndex].full, label: i => ` ${i.dataset.label}: ${i.raw == null ? '–' : MET[S.metric].full(i.raw)}`, footer: i => { const m = sel[i[0].dataIndex]; return S.metric === 'omzet' ? nf.format(m.pesanan) + ' pesanan' : 'Omzet ' + rpS(m.omzet); } } } }, scales: { x: noGridX, y: { suggestedMin: S.type === 'bar' ? lo * .9 : lo * .92, ticks: { callback: v => MET[S.metric].f(v).replace('Rp ', '') } } } } });
+  /* YoY */
+  mk('yoy', { type: 'line', data: { labels: BL, datasets: YEARS.map((y, i) => ({ label: String(y), data: BL.map((_, m) => (months.find(x => x.y === y && x.m === m) || {}).omzet ?? null), borderColor: P[[1, 2, 0][i % 3]], backgroundColor: P[[1, 2, 0][i % 3]], borderWidth: String(y) === S.year || S.year === 'all' ? 2.6 : 1.2, pointRadius: 3, tension: .3, spanGaps: false })) }, options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'top', align: 'end' }, tooltip: { callbacks: { label: i => ` ${i.dataset.label}: ${i.raw == null ? 'belum ada data' : rp(i.raw)}` } } }, scales: { x: noGridX, y: axisRp } } });
+  heat();
+}
+function heat() {
+  const vals = months.map(m => m.omzet), mx = Math.max(...vals), mn = Math.min(...vals), b = css('--brand'), soft = css('--surface2');
+  let h = '<div></div>' + BL.map(m => `<div class="hl">${m}</div>`).join('');
+  YEARS.forEach(y => { h += `<div class="hl">${y}</div>`; BL.forEach((_, mi) => { const m = months.find(x => x.y === y && x.m === mi); if (!m) { h += '<div class="hc empty" title="Belum ada data"></div>'; return; } const t = (m.omzet - mn) / (mx - mn || 1); h += `<div class="hc" style="background:${alpha(b, .12 + t * .88)}" title="${m.full}: ${rp(m.omzet)} · ${nf.format(m.pesanan)} pesanan"></div>`; }); });
+  $('#heat').innerHTML = h + '';
+  if (!$('#heatLg')) $('#heat').insertAdjacentHTML('afterend', `<div class="heat-legend" id="heatLg">${rpS(mn)}<span></span>${rpS(mx)}</div>`);
+}
+
+/* =====================================================================
+   PAGE 3 — PRODUK
+   ===================================================================== */
+const PM = { omzet: { l: 'Omzet', f: rpS, full: rp }, laba: { l: 'Laba kotor', f: rpS, full: rp }, unit: { l: 'Unit terjual', f: v => nf.format(v) + ' unit', full: v => nf.format(v) + ' unit' }, margin: { l: 'Margin', f: v => pct(v), full: v => pct(v, 2) } };
+const filtered = () => { const q = S.q.trim().toLowerCase(); return products.filter(p => !q || (p.nama + ' ' + p.kode + ' ' + p.kat).toLowerCase().includes(q)); };
+function pProduk() {
+  prodChart(); scatter(); catChart(); prodTable();
+}
+function prodChart() {
+  const list = filtered().sort((a, b) => b[S.pm] - a[S.pm]).slice(0, S.topN);
+  $('#prodWrap').style.height = Math.max(140, list.length * 26 + 40) + 'px';
+  mk('prodChart', {
+    type: 'bar',
+    data: { labels: list.map(p => p.kode + ' · ' + p.nama), datasets: [{ label: PM[S.pm].l, data: list.map(p => p[S.pm]), backgroundColor: list.map(p => alpha(catColor(p.kat), .85)), hoverBackgroundColor: list.map(p => catColor(p.kat)), borderRadius: 6, barPercentage: .78 }] },
+    options: { indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { callbacks: { title: i => list[i[0].dataIndex].nama, label: i => { const p = list[i.dataIndex]; return [` ${p.kode} · kategori ${p.kat}`, ` Omzet ${rp(p.omzet)}`, ` Laba kotor ${rp(p.laba)} (${pct(p.margin)})`, ` ${nf.format(p.unit)} unit terjual`]; } } } }, scales: { x: { ticks: { callback: v => PM[S.pm].f(v).replace('Rp ', '') } }, y: { grid: { display: false }, ticks: { font: { size: 11 } } } } }
+  });
+  if (!list.length) $('#prodWrap').insertAdjacentHTML('beforeend', '');
+}
+function scatter() {
+  const list = filtered();
+  const om = Math.max(...products.map(p => p.omzet)), om0 = Math.min(...products.map(p => p.omzet));
+  const ax = sum(products, p => p.unit) / products.length, ay = sum(products, p => p.omzet) / sum(products, p => p.unit);
+  mk('scatter', {
+    type: 'bubble',
+    data: { datasets: CAT_NAMES.map(k => ({ label: k, data: list.filter(p => p.kat === k).map(p => ({ x: p.unit, y: p.omzet / p.unit, r: 4 + (p.omzet - om0) / (om - om0 || 1) * 12, p })), backgroundColor: alpha(catColor(k), .55), borderColor: catColor(k), borderWidth: 1.5, hoverBorderWidth: 3 })) },
+    options: { plugins: { legend: { position: 'top', align: 'end' }, tooltip: { callbacks: { label: i => { const p = i.raw.p; return [` ${p.nama} (${p.kode})`, ` Harga rata-rata ${rp(p.omzet / p.unit)}`, ` ${nf.format(p.unit)} unit · omzet ${rpS(p.omzet)}`]; } } } }, scales: { x: { title: { display: true, text: 'Unit terjual' }, ticks: { callback: v => nf.format(v) } }, y: { type: 'logarithmic', title: { display: true, text: 'Harga rata-rata per unit (skala log)' }, ticks: { callback: v => [25e3, 50e3, 1e5, 2e5, 3e5, 5e5].includes(v) ? rpS(v).replace('Rp ', '') : '' } } } },
+    plugins: [{ id: 'quad', beforeDatasetsDraw(ch) { const { ctx, chartArea: a, scales: { x, y } } = ch; const px = x.getPixelForValue(ax), py = y.getPixelForValue(ay); ctx.save(); ctx.strokeStyle = css('--ink2'); ctx.setLineDash([4, 4]); ctx.globalAlpha = .5; ctx.beginPath(); if (px > a.left && px < a.right) { ctx.moveTo(px, a.top); ctx.lineTo(px, a.bottom); } if (py > a.top && py < a.bottom) { ctx.moveTo(a.left, py); ctx.lineTo(a.right, py); } ctx.stroke(); ctx.globalAlpha = .8; ctx.fillStyle = css('--ink2'); ctx.font = '600 10px "Plus Jakarta Sans"'; ctx.textAlign = 'right'; ctx.fillText('★ harga & volume di atas rata-rata', a.right - 4, a.top + 12); ctx.restore(); } }]
+  });
+}
+function catChart() {
+  const P = cats.map(c => catColor(c.nama_kategori)), tot = sum(cats, c => c.total_produk_terjual);
+  mk('cat', {
+    type: 'polarArea',
+    data: { labels: cats.map(c => c.nama_kategori), datasets: [{ data: cats.map(c => c.total_produk_terjual), backgroundColor: P.map(c => alpha(c, .7)), borderColor: css('--surface'), borderWidth: 2 }] },
+    options: { scales: { r: { ticks: { display: false }, grid: { color: css('--line') }, suggestedMin: Math.min(...cats.map(c => c.total_produk_terjual)) * .97 } }, plugins: { legend: { position: 'right' }, tooltip: { callbacks: { label: i => ` ${i.label}: ${nf.format(i.raw)} unit (${pct(i.raw / tot * 100)})` } } }, onClick: (e, el) => { if (el.length) catInfo(cats[el[0].index].nama_kategori); } }
+  });
+  catInfo(cats[0].nama_kategori);
+}
+function catInfo(k) {
+  const c = cats.find(x => x.nama_kategori === k), ps = products.filter(p => p.kat === k), best = ps.sort((a, b) => b.omzet - a.omzet)[0];
+  $('#catInfo').innerHTML = `<b style="color:${catColor(k)}">● ${k}</b> — ${nf.format(c.total_produk_terjual)} unit dari ${c.jumlah_jenis_produk} jenis produk · omzet ${rpS(sum(ps, p => p.omzet))} · margin ${pct(sum(ps, p => p.laba) / sum(ps, p => p.omzet) * 100)}${best ? `<br><span class="muted">Terlaris: ${esc(best.nama)} (${best.kode})</span>` : ''} <button class="copy" style="float:right;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:2px 9px;font-size:11px" data-filter="${k}">Filter produk ↗</button>`;
+  $('#catInfo [data-filter]').onclick = e => { S.q = e.target.dataset.filter; $('#prodSearch').value = S.q; prodChart(); scatter(); prodTable(); $('#prodWrap').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+}
+function prodTable() {
+  const cols = [['kode', 'Kode'], ['nama', 'Produk'], ['kat', 'Kategori'], ['unit', 'Unit', 'r'], ['omzet', 'Omzet', 'r'], ['laba', 'Laba kotor', 'r'], ['margin', 'Margin', 'r']];
+  const list = filtered().sort((a, b) => { const x = a[S.sortK], y = b[S.sortK]; return (typeof x === 'string' ? x.localeCompare(y) : x - y) * S.sortD; });
+  const mx = Math.max(...products.map(p => p.omzet)), q = S.q.trim();
+  const hl = s => { if (!q) return esc(s); const i = s.toLowerCase().indexOf(q.toLowerCase()); return i < 0 ? esc(s) : esc(s.slice(0, i)) + '<mark>' + esc(s.slice(i, i + q.length)) + '</mark>' + esc(s.slice(i + q.length)); };
+  $('#prodTable').innerHTML = '<thead><tr>' + cols.map(([k, l, c]) => `<th data-k="${k}" class="${c || ''} ${S.sortK === k ? (S.sortD > 0 ? 'asc' : 'desc') : ''}">${l}</th>`).join('') + '</tr></thead><tbody>' +
+    (list.length ? list.map(p => `<tr><td class="code">${hl(p.kode)}</td><td><b>${hl(p.nama)}</b></td><td><span style="color:${catColor(p.kat)}">●</span> ${hl(p.kat)}</td><td class="r">${nf.format(p.unit)}</td><td class="r">${rpS(p.omzet)}<span class="mbar" style="width:${p.omzet / mx * 60}px"></span></td><td class="r">${rpS(p.laba)}</td><td class="r">${pct(p.margin)}</td></tr>`).join('') : `<tr><td colspan="7" class="muted" style="text-align:center;padding:24px">Tidak ada produk yang cocok dengan “${esc(q)}”</td></tr>`) + '</tbody>';
+  $$('#prodTable th').forEach(th => th.onclick = () => { const k = th.dataset.k; S.sortD = S.sortK === k ? -S.sortD : (['kode', 'nama', 'kat'].includes(k) ? 1 : -1); S.sortK = k; prodTable(); });
+}
+
+/* =====================================================================
+   PAGE 4 — PELANGGAN & WILAYAH
+   ===================================================================== */
+function pPelanggan() {
+  const ini = n => n.split(' ').map(w => w[0]).slice(0, 2).join('');
+  const order = [1, 0, 2], medal = ['🥇', '🥈', '🥉'];
+  $('#podium').innerHTML = order.map(i => { const c = custs[i]; return `<div class="pd ${i === 0 ? 'g1' : ''}"><span class="medal">${medal[i]}</span><div class="av">${ini(c.nama_pelanggan)}</div><b>${esc(c.nama_pelanggan)}</b><small>ID ${c.pelanggan_id} · ${c.jumlah_transaksi} transaksi</small><div class="amt">${rp(c.total_pembelian)}</div><small>≈ ${rpS(c.total_pembelian / c.jumlah_transaksi)} / transaksi</small></div>`; }).join('');
+  const mx = custs[0].total_pembelian;
+  $('#custTable').innerHTML = '<thead><tr><th>#</th><th>Pelanggan</th><th class="r">Transaksi</th><th class="r">Rata-rata / transaksi</th><th class="r">Total pembelian</th><th>Rekomendasi</th></tr></thead><tbody>' +
+    custs.map((c, i) => `<tr><td><b>${i + 1}</b></td><td><b>${esc(c.nama_pelanggan)}</b> <span class="code">#${c.pelanggan_id}</span></td><td class="r">${c.jumlah_transaksi}</td><td class="r">${rpS(c.total_pembelian / c.jumlah_transaksi)}</td><td class="r">${rp(c.total_pembelian)}<span class="mbar" style="width:${c.total_pembelian / mx * 60}px"></span></td><td>${i < 3 ? '<span class="pill up">Platinum — voucher eksklusif</span>' : c.jumlah_transaksi >= 14 ? '<span class="pill flat">Gold — sering belanja</span>' : '<span class="pill flat">Gold — dorong frekuensi</span>'}</td></tr>`).join('') + '</tbody>';
+  city(); tree();
+}
+function city() {
+  const k = S.city, list = [...cities].sort((a, b) => b[k] - a[k]), P = PAL();
+  const f = k === 'ratio' ? v => f2.format(v) + '×' : v => nf.format(v);
+  const lab = { jumlah_pesanan: 'Pesanan', jumlah_pelanggan: 'Pelanggan', ratio: 'Pesanan per pelanggan' }[k];
+  const vals = list.map(c => c[k]), lo = Math.min(...vals);
+  mk('city', { type: 'bar', data: { labels: list.map(c => c.kota), datasets: [{ label: lab, data: vals, backgroundColor: list.map((_, i) => i < 3 ? P[0] : alpha(P[0], .45)), borderRadius: 6, barPercentage: .75 }] }, options: { indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { callbacks: { label: i => { const c = list[i.dataIndex]; return [` ${nf.format(c.jumlah_pesanan)} pesanan`, ` ${nf.format(c.jumlah_pelanggan)} pelanggan`, ` ${f2.format(c.ratio)} pesanan/pelanggan`]; } } } }, scales: { x: { suggestedMin: lo * .9, ticks: { callback: f } }, y: { grid: { display: false } } } } });
+}
+function tree() {
+  const el = $('#tree'), W = el.clientWidth || 400, H = el.clientHeight || 400, tot = sum(cities, c => c.jumlah_pesanan), P = PAL();
+  const items = [...cities].sort((a, b) => b.jumlah_pesanan - a.jumlah_pesanan).map((c, i) => ({ ...c, v: c.jumlah_pesanan, col: P[i % 7] }));
+  const out = [];
+  (function split(arr, x, y, w, h) {
+    if (arr.length === 1) { out.push({ ...arr[0], x, y, w, h }); return; }
+    const t = sum(arr, a => a.v); let acc = 0, k = 0; while (k < arr.length - 1 && acc + arr[k].v <= t / 2) acc += arr[k++].v; if (k === 0) { acc = arr[0].v; k = 1; }
+    const A = arr.slice(0, k), B = arr.slice(k), r = acc / t;
+    if (w >= h) { split(A, x, y, w * r, h); split(B, x + w * r, y, w * (1 - r), h); } else { split(A, x, y, w, h * r); split(B, x, y + h * r, w, h * (1 - r)); }
+  })(items, 0, 0, W, H);
+  el.innerHTML = out.map(o => `<div style="left:${o.x}px;top:${o.y}px;width:${o.w}px;height:${o.h}px;background:linear-gradient(135deg,${o.col},${alpha(o.col, .7)})" title="${o.kota}: ${nf.format(o.v)} pesanan (${pct(o.v / tot * 100)})">${o.kota}<small>${pct(o.v / tot * 100)}</small></div>`).join('');
+}
+
+/* =====================================================================
+   PAGE 5 — OPERASIONAL
+   ===================================================================== */
+function pOperasional() {
+  const P = PAL();
+  const st = STATUS_ORDER.map(s => stats.find(x => x.keterangan_status === s)).filter(Boolean), tot = sum(st, s => s.jumlah_pesanan);
+  mk('status', { type: 'bar', data: { labels: st.map(s => s.keterangan_status), datasets: [{ label: 'Pesanan', data: st.map(s => s.jumlah_pesanan), backgroundColor: st.map(s => alpha(css(STATUS_COLOR[s.keterangan_status]), .85)), borderRadius: 8, barPercentage: .7 }] }, options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: i => { const s = st[i.dataIndex]; return [` ${nf.format(s.jumlah_pesanan)} pesanan (${pct(s.jumlah_pesanan / tot * 100)})`, ` Nilai ${rp(s.total_nilai_pesanan)}`]; } } } }, scales: { x: { ...noGridX, ticks: { font: { size: 11 } } }, y: { type: 'logarithmic', ticks: { callback: v => [1000, 2000, 5000, 10000, 20000, 40000].includes(v) ? nf.format(v) : '' } } } } });
+  $('#statusBar').innerHTML = st.map(s => `<div style="flex:${s.jumlah_pesanan};background:${css(STATUS_COLOR[s.keterangan_status])}" title="${s.keterangan_status}: ${pct(s.jumlah_pesanan / tot * 100)}"></div>`).join('');
+  pay();
+  const et = sum(exps, e => e.jumlah_pengiriman), emin = Math.min(...exps.map(e => e.jumlah_pengiriman));
+  mk('exp', { type: 'bar', data: { labels: exps.map(e => e.nama_ekspedisi), datasets: [{ label: 'Pengiriman', data: exps.map(e => e.jumlah_pengiriman), backgroundColor: exps.map((_, i) => alpha(P[i % 7], .8)), borderRadius: 8, barPercentage: .65 }] }, options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: i => ` ${nf.format(i.raw)} pengiriman (${pct(i.raw / et * 100)})` } } }, scales: { x: noGridX, y: { suggestedMin: emin * .97, ticks: { callback: v => nf.format(v) } } } }, plugins: [valueLabels(v => pct(v / et * 100))] });
+  const pmin = Math.min(...plats.map(p => p.total_omzet));
+  mk('plat', { data: { labels: plats.map(p => p.nama_platform), datasets: [{ type: 'bar', label: 'Omzet', data: plats.map(p => p.total_omzet), backgroundColor: alpha(P[0], .75), borderRadius: 8, yAxisID: 'y', order: 2 }, { type: 'line', label: 'Pesanan', data: plats.map(p => p.jumlah_pesanan), borderColor: P[1], backgroundColor: P[1], pointRadius: 5, tension: .3, yAxisID: 'y1', order: 1 }] }, options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'top', align: 'end' }, tooltip: { callbacks: { label: i => i.dataset.label === 'Omzet' ? ` Omzet ${rp(i.raw)}` : ` ${nf.format(i.raw)} pesanan` } } }, scales: { x: { ...noGridX, ticks: { font: { size: 10 } } }, y: { suggestedMin: pmin * .97, ...axisRp }, y1: { position: 'right', grid: { display: false }, ticks: { callback: v => nf.format(v) } } } } });
+}
+function valueLabels(fmt) { return { id: 'vl', afterDatasetsDraw(ch) { const { ctx } = ch; ctx.save(); ctx.fillStyle = css('--ink'); ctx.font = '700 11px "Plus Jakarta Sans"'; ctx.textAlign = 'center'; ch.getDatasetMeta(0).data.forEach((b, i) => ctx.fillText(fmt(ch.data.datasets[0].data[i]), b.x, b.y - 6)); ctx.restore(); } }; }
+function pay() {
+  const k = S.pay, f = k === 'jumlah_pembayaran' ? v => nf.format(v) : rpS;
+  doughnut('pay', pays.map(p => p.status_pembayaran), pays.map(p => p[k]), pays.map(p => css(PAY_COLOR[p.status_pembayaran] || '--c7')), f, k === 'jumlah_pembayaran' ? 'Pembayaran' : 'Nominal');
+  const tot = sum(pays, p => p[k]);
+  $('#payList').innerHTML = pays.map(p => `<div style="--pc:${css(PAY_COLOR[p.status_pembayaran] || '--c7')}">${p.status_pembayaran}<b>${f(p[k])}</b><span class="muted">${pct(p[k] / tot * 100)} · ${k === 'jumlah_pembayaran' ? rpS(p.total_nominal_pembayaran) : nf.format(p.jumlah_pembayaran) + ' trx'}</span></div>`).join('');
+}
+
+/* =====================================================================
+   PAGE 6 — OPTIMASI
+   ===================================================================== */
+const SN = { '0': 'Sebelum index', '1': 'Indexing 1 · B-tree FK', '2': 'Indexing 2 · Covering' };
+const pill = p => p >= 10 ? `<span class="pill up">−${pct(p)} lebih cepat</span>` : p <= -10 ? `<span class="pill down">+${pct(-p)} lebih lambat</span>` : `<span class="pill flat">≈ sama (${p > 0 ? '−' : '+'}${pct(Math.abs(p))})</span>`;
+function pOptimasi() {
+  const P = PAL(), ok = D.bench.filter(b => REC[b.no].ok), top = D.bench.reduce((a, b) => REC[b.no].gain > REC[a.no].gain ? b : a);
+  const tb = sum(D.bench, b => b.s['0'].ms), ta = sum(D.bench, b => REC[b.no].ok ? REC[b.no].bm : b.s['0'].ms);
+  kpiCards($('#optKpi'), [
+    { l: 'Query dioptimasi', i: '✓', v: `${ok.length} dari 10`, n: 'perbaikan ≥ 10% (' + ok.map(b => 'Q' + b.no).join(', ') + ')', c: P[2] },
+    { l: 'Perbaikan terbesar', i: '⚡', v: REC[top.no].gain, f: v => '−' + pct(v), n: `Q${top.no} · ${f1.format(top.s['0'].ms)} → ${f1.format(REC[top.no].bm)} ms`, c: P[0] },
+    { l: 'Total 10 query', i: '⏱', v: ta, f: v => f1.format(v) + ' ms', n: `dari ${f1.format(tb)} ms · hemat ${pct(dp(tb, ta))}`, c: P[1] },
+    { l: 'Strategi terbaik', i: '★', v: 'Covering index', n: 'INCLUDE → Index Only Scan', c: P[3] },
+  ]);
+  benchChart();
+  $('#qcards').innerHTML = D.bench.map(b => { const a = b.s['0'].ms, mx = Math.max(a, b.s['1'].ms, b.s['2'].ms), r = REC[b.no]; return `<button class="qc" data-q="${b.no}"><div class="qh"><span class="tag">Q${b.no}</span>${r.ok ? `<span class="pill up">Indexing ${r.best} · −${pct(r.gain)}</span>` : '<span class="pill flat">Cukup PK</span>'}</div><div class="qt">${esc(b.judul)}</div><div class="bars">${['0', '1', '2'].map((k, i) => `<div class="br">${['Awal', 'Idx 1', 'Idx 2'][i]}<span style="width:${b.s[k].ms / mx * 100}%;background:${[css('--c7'), P[4], P[0]][i]}"></span><em>${f1.format(b.s[k].ms)} ms</em></div>`).join('')}</div></button>`; }).join('');
+  $$('#qcards .qc').forEach(c => c.onclick = () => openQ(+c.dataset.q));
+  $('#optNote').innerHTML = `<h3 style="margin:0 0 6px">💡 Kesimpulan optimasi</h3>Kesepuluh query adalah agregasi atas seluruh tabel transaksi (tanpa filter), sehingga PostgreSQL cenderung memilih <b>Seq Scan</b> — kecuali index-nya <i>covering</i> (memakai <code>INCLUDE</code>) sehingga tabel tidak perlu dibaca sama sekali (<b>Index Only Scan</b>). Ini terbukti pada <b>${ok.map(b => 'Q' + b.no).join(' dan ')}</b>. Pada query lain selisihnya masih di bawah 10% (rentang noise), jadi index tambahan tidak sebanding dengan biaya penyimpanan dan overhead saat INSERT/UPDATE. Index akan jauh lebih terasa saat data bertambah ke jutaan baris atau query diberi filter (periode, kota, status).`;
+}
+function benchChart() {
+  const P = PAL(), cols = [css('--c7'), P[4], P[0]], labels = D.bench.map(b => 'Q' + b.no);
+  const isPct = S.bench === 'pct';
+  const ds = isPct
+    ? ['1', '2'].map((k, i) => ({ label: SN[k], data: D.bench.map(b => -dp(b.s['0'].ms, b.s[k].ms)), backgroundColor: D.bench.map(b => { const v = -dp(b.s['0'].ms, b.s[k].ms); return v <= -10 ? css('--good') : v >= 10 ? css('--bad') : alpha(cols[i + 1], .55); }), borderColor: cols[i + 1], borderWidth: 1.5, borderRadius: 5 }))
+    : ['0', '1', '2'].map((k, i) => ({ label: SN[k], data: D.bench.map(b => b.s[k].ms), backgroundColor: alpha(cols[i], i ? .85 : .55), borderRadius: 5 }));
+  mk('bench', { type: 'bar', data: { labels, datasets: ds }, options: { interaction: { mode: 'index', intersect: false }, onHover: (e, el) => e.native.target.style.cursor = el.length ? 'pointer' : 'default', onClick: (e, el) => { if (el.length) openQ(D.bench[el[0].index].no); }, plugins: { legend: { position: 'top', align: 'end' }, tooltip: { callbacks: { title: i => { const b = D.bench[i[0].dataIndex]; return 'Q' + b.no + ' · ' + (b.judul.length > 60 ? b.judul.slice(0, 58) + '…' : b.judul); }, label: i => isPct ? ` ${i.dataset.label}: ${i.raw > 0 ? '+' : ''}${pct(i.raw)}` : ` ${i.dataset.label}: ${f2.format(i.raw)} ms`, footer: () => 'Klik untuk detail query plan' } } }, scales: { x: noGridX, y: { title: { display: true, text: isPct ? 'Perubahan waktu (negatif = lebih cepat)' : 'Waktu eksekusi (ms)' }, ticks: { callback: v => isPct ? v + '%' : v + ' ms' } } } } });
+}
+/* --- modal --- */
+const SQLKW = /\b(SELECT|FROM|JOIN|LEFT|RIGHT|INNER|ON|WHERE|GROUP BY|ORDER BY|BY|GROUP|ORDER|AS|SUM|COUNT|AVG|DISTINCT|DESC|ASC|LIMIT|CREATE|INDEX|INCLUDE|DATE_TRUNC|AND|OR|CASE|WHEN|THEN|ELSE|END|HAVING|ROUND|NULLIF|COALESCE)\b/g;
+const hiSQL = s => esc(s).replace(SQLKW, '<span class="kw">$1</span>').replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="num">$1</span>');
+const hiPlan = s => esc(s).split('\n').map(l => /Index Only Scan|Index Scan|Bitmap/.test(l) ? `<span class="hl-idx">${l}</span>` : /Seq Scan/.test(l) ? `<span class="hl-seq">${l}</span>` : /Execution Time|Planning Time/.test(l) ? `<span class="hl-time">${l}</span>` : l).join('\n');
+function openQ(n) { S.mQ = n; S.mS = REC[n].ok ? REC[n].best : '0'; S.mTab = 'plan'; renderModal(); $('#modal').hidden = false; document.body.style.overflow = 'hidden'; }
+function closeQ() { $('#modal').hidden = true; document.body.style.overflow = ''; }
+function renderModal() {
+  const b = D.bench.find(x => x.no === S.mQ), a = b.s['0'].ms, r = REC[b.no], s = b.s[S.mS];
+  const scans = (s.plan.join('\n').match(/(Index Only Scan|Index Scan|Seq Scan|Bitmap Heap Scan)/g) || []).reduce((o, k) => (o[k] = (o[k] || 0) + 1, o), {});
+  const code = S.mTab === 'sql' ? hiSQL(b.sql) : S.mTab === 'ddl' ? (s.ddl.length ? hiSQL(s.ddl.join(';\n') + ';') : '-- Tidak ada index tambahan (hanya PRIMARY KEY bawaan)') : hiPlan(s.plan.join('\n'));
+  $('#mBody').innerHTML = `<span class="tag">Q${b.no}</span>${r.ok ? `<span class="pill up">Rekomendasi: Indexing ${r.best}</span>` : '<span class="pill flat">Rekomendasi: cukup PK</span>'}
+  <h2 id="mTitle">${esc(b.judul)}</h2><p class="muted" style="margin:0">${esc(b.tujuan.replace(/^Tujuan:\s*/, ''))}</p>
+  <div class="mstats">${['0', '1', '2'].map(k => `<button class="mstat" data-s="${k}" aria-pressed="${k === S.mS}">${k !== '0' && r.ok && r.best === k ? '<span class="best">TERBAIK</span>' : ''}<small>${SN[k]}</small><b>${f2.format(b.s[k].ms)} ms</b>${k === '0' ? '<span class="pill flat">baseline</span>' : pill(dp(a, b.s[k].ms))}</button>`).join('')}</div>
+  <div class="muted" style="font-size:12px;margin-bottom:8px">Node scan di plan ini: ${Object.entries(scans).map(([k, v]) => `<b>${k}</b> ×${v}`).join(' · ') || '-'}</div>
+  <div class="mtabs">${[['sql', 'Query SQL'], ['ddl', 'DDL index'], ['plan', 'EXPLAIN ANALYZE']].map(([k, l]) => `<button data-t="${k}" aria-pressed="${k === S.mTab}">${l}</button>`).join('')}<span style="flex:1"></span><button data-nav="-1" title="Query sebelumnya">‹</button><button data-nav="1" title="Query berikutnya">›</button></div>
+  <div class="codebox"><button class="copy" id="copyBtn">Salin</button><pre>${code}</pre></div>
+  ${S.mTab === 'plan' ? '<p class="muted" style="font-size:12px;margin:8px 0 0"><span class="hl-idx">hijau</span> = memakai index · <span class="hl-seq">oranye</span> = Seq Scan · <span class="hl-time">kuning</span> = waktu</p>' : ''}`;
+  $$('#mBody [data-s]').forEach(x => x.onclick = () => { S.mS = x.dataset.s; renderModal(); });
+  $$('#mBody [data-t]').forEach(x => x.onclick = () => { S.mTab = x.dataset.t; renderModal(); });
+  $$('#mBody [data-nav]').forEach(x => x.onclick = () => { const i = D.bench.findIndex(q => q.no === S.mQ), j = (i + +x.dataset.nav + D.bench.length) % D.bench.length; const t = S.mTab; openQ(D.bench[j].no); S.mTab = t; renderModal(); });
+  $('#copyBtn').onclick = () => { const txt = S.mTab === 'sql' ? b.sql : S.mTab === 'ddl' ? s.ddl.join(';\n') + (s.ddl.length ? ';' : '') : s.plan.join('\n'); navigator.clipboard?.writeText(txt).then(() => toast('Disalin ke clipboard ✓'), () => toast('Gagal menyalin')); };
+}
+
+/* =====================================================================
+   TOOLS: PNG / CSV / fullscreen
+   ===================================================================== */
+const CSV = {
+  trend: () => [['bulan', 'jumlah_pesanan', 'omzet', 'rata_rata_per_pesanan'], ...months.map(m => [m.full, m.pesanan, m.omzet, Math.round(m.aov)])],
+  platform: () => [R[4].cols, ...R[4].rows],
+  status: () => [R[8].cols, ...R[8].rows],
+  produk: () => [['kode', 'produk', 'kategori', 'unit', 'omzet', 'laba_kotor', 'margin_persen'], ...filtered().map(p => [p.kode, p.nama, p.kat, p.unit, p.omzet, p.laba, p.margin.toFixed(2)])],
+  kategori: () => [R[3].cols, ...R[3].rows],
+  pelanggan: () => [R[6].cols, ...R[6].rows],
+  kota: () => [R[7].cols, ...R[7].rows],
+  ekspedisi: () => [R[9].cols, ...R[9].rows],
+  bayar: () => [R[10].cols, ...R[10].rows],
+  bench: () => [['query', 'judul', 'sebelum_ms', 'indexing1_ms', 'indexing2_ms', 'rekomendasi'], ...D.bench.map(b => [b.no, b.judul, b.s['0'].ms, b.s['1'].ms, b.s['2'].ms, REC[b.no].ok ? 'Indexing ' + REC[b.no].best : 'Cukup PK'])],
+};
+function dl(name, href) { const a = document.createElement('a'); a.href = href; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+function initTools() {
+  $$('.tools').forEach(t => {
+    const ch = t.dataset.chart, cv = t.dataset.csv, card = t.closest('.card');
+    if (ch) t.insertAdjacentHTML('beforeend', '<button title="Unduh PNG" data-a="png">⤓</button>');
+    if (cv) t.insertAdjacentHTML('beforeend', '<button title="Unduh CSV" data-a="csv">⊞</button>');
+    if (ch) t.insertAdjacentHTML('beforeend', '<button title="Layar penuh" data-a="full">⤢</button>');
+    t.onclick = e => {
+      const a = e.target.dataset.a; if (!a) return;
+      if (a === 'png' && CH[ch]) { const c = CH[ch].canvas, o = document.createElement('canvas'); o.width = c.width; o.height = c.height; const g = o.getContext('2d'); g.fillStyle = css('--surface'); g.fillRect(0, 0, o.width, o.height); g.drawImage(c, 0, 0); dl(`seera_${ch}.png`, o.toDataURL('image/png')); toast('PNG diunduh'); }
+      if (a === 'csv') { const rows = CSV[cv](), txt = '﻿' + rows.map(r => r.map(v => /[",;\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v).join(',')).join('\n'); dl(`seera_${cv}.csv`, URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' }))); toast('CSV diunduh'); }
+      if (a === 'full') toggleFull(card);
+    };
+  });
+}
+let fullCard = null, bd = null;
+function toggleFull(card) {
+  if (fullCard) { fullCard.classList.remove('full'); bd?.remove(); fullCard = null; }
+  else { card.classList.add('full'); bd = document.createElement('div'); bd.className = 'backdrop'; bd.style.zIndex = 55; bd.onclick = () => toggleFull(); document.body.appendChild(bd); fullCard = card; }
+  setTimeout(() => Object.values(CH).forEach(c => c.resize()), 50);
+}
+let tt; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 1800); }
+
+/* =====================================================================
+   ROUTER / CONTROLS
+   ===================================================================== */
+const PAGES = {
+  ringkasan: ['Ringkasan', 'Gambaran umum performa bisnis Seera.co', pRingkasan],
+  penjualan: ['Tren Penjualan', 'Q1 · Perkembangan omzet bulanan — gunakan filter tahun di kanan atas', pPenjualan],
+  produk: ['Produk & Kategori', 'Q2 · Q3 · Q5 · Omzet, unit, dan keuntungan kotor tiap produk', pProduk],
+  pelanggan: ['Pelanggan & Wilayah', 'Q6 · Q7 · Pelanggan terbaik dan sebaran pasar', pPelanggan],
+  operasional: ['Operasional', 'Q4 · Q8 · Q9 · Q10 · Platform, status pesanan, ekspedisi, pembayaran', pOperasional],
+  optimasi: ['Optimasi Query', 'EXPLAIN ANALYZE 10 query · sebelum vs sesudah indexing', pOptimasi],
+};
+function go(page) {
+  if (!PAGES[page]) page = 'ringkasan';
+  S.page = page;
+  $$('.page').forEach(p => p.hidden = p.id !== 'p-' + page);
+  $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.page === page));
+  const [t, s, fn] = PAGES[page];
+  $('#pageTitle').textContent = t; $('#pageSub').textContent = s;
+  $('#yearSeg').hidden = page !== 'penjualan';
+  document.title = t + ' · Seera.co Dashboard';
+  $('#side').classList.remove('open');
+  scrollTo({ top: 0 });
+  if (!window.Chart && !$('#nochart')) document.querySelector('.main').insertAdjacentHTML('afterbegin', '<div id="nochart" class="card" style="margin-top:12px;border-color:var(--bad)">⚠️ Library grafik (Chart.js) gagal dimuat — periksa koneksi internet lalu muat ulang halaman.</div>');
+  fn();
+}
+function seg(sel, key, cb) { $$(sel + ' button').forEach(b => b.onclick = () => { $$(sel + ' button').forEach(x => x.setAttribute('aria-pressed', x === b)); S[key] = b.dataset.v; cb(); }); }
+function init() {
+  themeChart();
+  $('#yearSeg').innerHTML = ['all', ...YEARS].map(y => `<button data-v="${y}" aria-pressed="${y === 'all'}">${y === 'all' ? 'Semua' : y}</button>`).join('');
+  seg('#yearSeg', 'year', pPenjualan);
+  seg('#metricSeg', 'metric', pPenjualan);
+  seg('#typeSeg', 'type', pPenjualan);
+  $('#maChk').onchange = e => { S.ma = e.target.checked; pPenjualan(); };
+  seg('#prodMetric', 'pm', () => { S.sortK = S.pm; S.sortD = -1; prodChart(); prodTable(); });
+  $('#topN').oninput = e => { S.topN = +e.target.value; $('#topNv').textContent = S.topN; prodChart(); };
+  let st; $('#prodSearch').oninput = e => { clearTimeout(st); st = setTimeout(() => { S.q = e.target.value; prodChart(); scatter(); prodTable(); }, 120); };
+  seg('#citySeg', 'city', city);
+  seg('#paySeg', 'pay', pay);
+  seg('#benchSeg', 'bench', benchChart);
+  initTools();
+  $('#mClose').onclick = closeQ;
+  $('#modal').onclick = e => { if (e.target.id === 'modal') closeQ(); };
+  $('#menuBtn').onclick = () => $('#side').classList.toggle('open');
+  let saved = null; try { saved = localStorage.getItem('seera-theme'); } catch (e) { } if (saved) document.documentElement.dataset.theme = saved;
+  else if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark';
+  $('#themeBtn').onclick = toggleTheme;
+  addEventListener('hashchange', () => go(location.hash.slice(1)));
+  addEventListener('keydown', e => {
+    if (e.target.matches('input,textarea')) return;
+    if (e.key === 'Escape') { if (!$('#modal').hidden) closeQ(); else if (fullCard) toggleFull(); }
+    const keys = Object.keys(PAGES); if (/^[1-6]$/.test(e.key)) location.hash = keys[+e.key - 1];
+    if (e.key.toLowerCase() === 't') toggleTheme();
+    if (!$('#modal').hidden && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) $(`#mBody [data-nav="${e.key === 'ArrowRight' ? 1 : -1}"]`)?.click();
+  });
+  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (S.page === 'pelanggan') tree(); }, 150); });
+  go(location.hash.slice(1) || 'ringkasan');
+}
+function toggleTheme() {
+  const d = document.documentElement, dark = d.dataset.theme === 'dark';
+  d.dataset.theme = dark ? 'light' : 'dark';
+  try { localStorage.setItem('seera-theme', d.dataset.theme); } catch (e) { }
+  themeChart(); go(S.page);
+}
+init();
+})();
+</script>
+</body>
+</html>
